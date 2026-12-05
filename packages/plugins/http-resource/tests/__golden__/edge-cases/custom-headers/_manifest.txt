@@ -1,10 +1,12 @@
 index.ts
 models/index.ts
 providers.ts
+resources/documents.resource.ts
 resources/index.ts
 resources/noTags.resource.ts
 resources/oddNamesV2.resource.ts
 resources/things.resource.ts
+services/documents.service.ts
 services/index.ts
 services/noTags.service.ts
 services/oddNamesV2.service.ts

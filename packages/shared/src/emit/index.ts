@@ -19,6 +19,8 @@ export {
     emitSequenceStreamOperator,
     getStreamItemType,
     revivesDates,
+    SERVER_SENT_EVENT_TYPE,
+    streamsPlainEvents,
 } from "./sequence.emit";
 export type { DateReviverEmit } from "./sequence.emit";
 export { emitServiceDecorator } from "./service-decorator.emit";
@@ -27,3 +29,5 @@ export { emitResponseTypeOption, joinRequestOptionEntries } from "./response-typ
 export { emitUrlConstruction, emitUrlExpression, plainParamValue, signalAwareParamValue } from "./url.emit";
 export type { QueryStringEmit } from "./url.emit";
 export { emitJsonFile, emitTextFile } from "./text-file.emit";
+export { EMITTED_BUILT_IN_TYPES, emitMissingImports } from "./model-imports.emit";
+export type { ModelImportSource } from "./model-imports.emit";

@@ -85,6 +85,8 @@ export {
     emitUrlExpression,
     emitJsonFile,
     emitTextFile,
+    emitMissingImports,
+    EMITTED_BUILT_IN_TYPES,
     emitDocs,
     emitObjectKey,
     emitPropertyName,
@@ -98,6 +100,8 @@ export {
     signalAwareParamValue,
     getStreamItemType,
     revivesDates,
+    SERVER_SENT_EVENT_TYPE,
+    streamsPlainEvents,
 } from "./emit";
 export type {
     DateReviverEmit,
@@ -124,6 +128,7 @@ export {
     getClientContextTokenName,
     getInterceptorsTokenName,
     getModelTypeName,
+    getModelTypeNames,
     assertDistinctMemberNames,
     deriveLocalName,
     getOperationMethodName,

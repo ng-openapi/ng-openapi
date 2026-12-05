@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterAll, describe, it } from "vitest";
 import { generateFromConfig, GeneratorConfig } from "ng-openapi";
 import { expectGeneratedCodeCompiles } from "./compile-generated";
+import { expectModelReferencesBound } from "./model-bindings";
 
 const SPEC_SOURCES = [
     { label: "OpenAPI 2.0", envVar: "OPENAPI_SPEC_V2_URL" },
@@ -44,6 +45,9 @@ export function registerCompileCheckSuite(suiteName: string, buildConfig: Config
                     await generateFromConfig(buildConfig(specUrl as string, outputDir));
 
                     expectGeneratedCodeCompiles(outputDir, `${label} code`);
+                    // Strict-clean is not bound to the right thing: a model
+                    // named like a global compiles against the global.
+                    expectModelReferencesBound(outputDir);
                 },
                 120_000,
             );

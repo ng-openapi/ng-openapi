@@ -59,5 +59,6 @@ apiRoleService.getUser(): Observable<UserDto>
 
 - Model decoration applies to **schema-derived types only** (interfaces, enums and aliases generated from spec schemas). Operation-derived names are untouched: request-params interfaces (`GetPetByIdParams`), zod schemas, and SDK types like `RequestOptions` keep their names
 - Method parameter names derived from a body type follow the decorated name (e.g. a `User` body parameter named `user` becomes `userDto` with `models: { suffix: 'Dto' }`)
+- A schema named like a TypeScript global (`Document`, `Event`, `Error`) or like an export of rxjs or Angular (`Subscription`, `Version`) needs no decoration: the generated model is imported wherever it is referenced. A schema named like something the generated code uses itself in the same file cannot share that name — a built-in type its signatures name (for example `Blob` or `Date`) or one of its own imports (for example `HttpParams`). Generation warns about it, and references to the model are typed with the other thing until a `models` prefix or suffix tells the two apart
 - The `resources` group only takes effect with the [HTTP Resource plugin](../plugins/http-resource)
 - Prefixes/suffixes are validated as identifier fragments; anything else fails config validation

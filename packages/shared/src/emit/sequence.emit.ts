@@ -15,7 +15,17 @@ const SEQUENCE_READERS: Record<SequenceFormat, { stream: string; parse: string }
 };
 
 /** The type of one Server-Sent Event, as the generated `utils/http-stream.ts` exports it. */
-const SERVER_SENT_EVENT_TYPE = "ServerSentEvent";
+export const SERVER_SENT_EVENT_TYPE = "ServerSentEvent";
+
+/**
+ * Whether the operation's stream method names `SERVER_SENT_EVENT_TYPE`. A file
+ * with such a method imports the type itself rather than leaving it to the
+ * language service: a schema can be called `ServerSentEvent` too, and what the
+ * stream emits is the helper's event, not that schema (see `emitMissingImports`).
+ */
+export function streamsPlainEvents(operation: Pick<NormalizedOperation, "responseSequence">): boolean {
+    return operation.responseSequence?.itemsArePlainEvents === true;
+}
 
 /** The RxJS operator that emits the items of a streamed response as they arrive. */
 export function emitSequenceStreamOperator(format: SequenceFormat, itemType: string): string {

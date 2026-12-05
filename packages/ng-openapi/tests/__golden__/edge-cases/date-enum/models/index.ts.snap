@@ -68,6 +68,24 @@ export type TypedMap = Record<string, _123meta>;
 /** A schema with no type information at all */
 export type Untyped = any;
 
+/** Named like the DOM's Document */
+export interface Document {
+    id: string;
+    title?: string;
+    location?: Location;
+}
+
+export enum Location {
+    Archive = "archive",
+    Inbox = "inbox"
+}
+
+/** Named like the built-in Error */
+export interface Error {
+    code?: number;
+    message?: string;
+}
+
 /** Request Options for Angular HttpClient requests */
 export interface RequestOptions<TResponseType extends 'arraybuffer' | 'blob' | 'json' | 'text'> {
     headers?: HttpHeaders;
