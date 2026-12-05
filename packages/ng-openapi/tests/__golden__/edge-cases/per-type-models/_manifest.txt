@@ -2,9 +2,12 @@ index.ts
 models/123meta.ts
 models/api-response.ts
 models/closed-box.ts
+models/document.ts
+models/error.ts
 models/free-map.ts
 models/index.ts
 models/job-status.ts
+models/location.ts
 models/misnamed-level.ts
 models/record-state.ts
 models/request-options.ts
@@ -15,6 +18,7 @@ models/typed-map.ts
 models/untyped.ts
 models/user-profile.ts
 providers.ts
+services/documents.service.ts
 services/index.ts
 services/noTags.service.ts
 services/oddNamesV2.service.ts

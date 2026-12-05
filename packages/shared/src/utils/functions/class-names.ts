@@ -32,3 +32,12 @@ export function getResourceClassName(controllerName: string, naming?: NameDecora
 export function getModelTypeName(rawName: string, naming?: NameDecoration): string {
     return decorate(pascalCaseForEnums(rawName), "", naming);
 }
+
+/**
+ * The identifier of every model a spec declares, keyed off the IR's
+ * `definitions`. What a generated file may import from the models barrel —
+ * see `emitMissingImports`.
+ */
+export function getModelTypeNames(definitions: Record<string, unknown>, naming?: NameDecoration): Set<string> {
+    return new Set(Object.keys(definitions).map((rawName) => getModelTypeName(rawName, naming)));
+}

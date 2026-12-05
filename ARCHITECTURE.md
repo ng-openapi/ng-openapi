@@ -197,6 +197,37 @@ a service method are different scopes with different names already taken, so
 the form emitters take the name of the container they append to from the
 caller instead of fixing one.
 
+### Model imports
+
+Service, resource and request-parameter files name their models as text and
+take the imports from the language service (`fixMissingImports()`), which
+supplies `RequestOptions`, the request-parameter interfaces and the stream
+readers the same way. It gets models wrong in two ways (#147). It imports a
+name only when TypeScript cannot resolve it, so a model named like a global —
+`Document`, `Event`, `Error` — is left bound to the global. And a name that
+does not resolve it imports from the first module it finds exporting one, so a
+model named `Subscription` or `Version` comes from rxjs or Angular. Either way
+the signature is typed with the wrong thing, and compiles.
+
+So no generator calls `fixMissingImports()` itself. `emitMissingImports`
+(`packages/shared/src/emit/model-imports.emit.ts`) notes what the file imports
+and declares, runs the fix, and then imports from the models barrel every name
+it was given — the models, plus the request-parameter interfaces for a
+service — that the file references and the fix left unbound or bound
+elsewhere. A reference is a type name without type arguments: no model takes
+any, so `Array<T>` and `Observable<T>` are the generated code's own.
+
+What the file imported or declared before the fix ran is the generator's, and
+a model of that name is not imported over it (`HttpParams`). Neither is one
+named like a built-in the generated code uses under that name: a global used
+as a value (`new FormData()`), a generic used in the same file, or a type
+listed in `EMITTED_BUILT_IN_TYPES` (`Blob`, `Date`, `ArrayBuffer`). Those
+three are a list because a bare `Blob` in a signature does not say whether it
+came from a schema; a generator that starts naming another built-in type that
+way adds it there, and a test compares the list with what the fixtures
+generate. Each of these collisions is a warning: the reference keeps the wrong
+type until the schema is renamed or `naming.models` tells the two apart.
+
 ### Segregated config views
 
 `GeneratorConfig` is the user-facing shape; generators declare the slice they
@@ -309,6 +340,10 @@ Project (see above).
 - **Compile-check suite** — generates from live/local specs and type-checks the
   output with `strict` + `noImplicitAny`, after stripping the shipped
   `@ts-nocheck` pragma. The generated code is provably strict-clean.
+- **Binding check** — `expectModelReferencesBound` asks the checker where each
+  type reference named like a model is declared. Strict-clean is not the same
+  as bound to the right thing: a model named like a global compiles against
+  the global.
 - **Unit tests** — parser/normalizer/emitters/type units directly.
 - **Package-scaffold build test** — generates with the `package` option and
   builds the output with a real ng-packagr, resolved from the workspace's own

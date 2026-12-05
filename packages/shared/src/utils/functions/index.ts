@@ -7,7 +7,7 @@ export {
     getClientContextTokenName,
     getInterceptorsTokenName,
 } from "./token-names";
-export { getModelTypeName, getResourceClassName, getServiceClassName } from "./class-names";
+export { getModelTypeName, getModelTypeNames, getResourceClassName, getServiceClassName } from "./class-names";
 export {
     deriveLocalName,
     RESOURCE_ARGUMENT_PROFILE,

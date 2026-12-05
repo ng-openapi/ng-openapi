@@ -1,6 +1,7 @@
 index.ts
 models/index.ts
 providers.ts
+services/documents.service.ts
 services/index.ts
 services/noTags.service.ts
 services/oddNamesV2.service.ts
@@ -10,6 +11,7 @@ utils/base-interceptor.ts
 utils/date-transformer.ts
 utils/file-download.ts
 utils/http-params-builder.ts
+validators/documents.validator.ts
 validators/index.ts
 validators/noTags.validator.ts
 validators/oddNamesV2.validator.ts
