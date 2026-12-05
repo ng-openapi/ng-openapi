@@ -209,6 +209,9 @@
   "207": "`serviceDecorator`",
   "208": "`useSingleRequestParameter`",
   "209": "HttpParamsBuilderGenerator",
+  "210": "funding",
+  "211": "publishConfig",
+  "212": "scripts",
   "213": "`generateServices`",
   "214": "`options`",
   "215": "`HttpResourcePlugin`"

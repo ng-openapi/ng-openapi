@@ -135,8 +135,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/src/lib/generators/service/service.generator.ts": {
-    "mtime": 1796490689.9422202,
-    "ast_hash": "595e49a3485384f6a8bbf4298352e765",
+    "mtime": 1796500201.5242805,
+    "ast_hash": "67c0381a874bdf20d18b18656028ffe3",
     "semantic_hash": ""
   },
   "packages/ng-openapi/src/lib/generators/type/index.ts": {
@@ -390,8 +390,8 @@
     "semantic_hash": ""
   },
   "packages/shared/src/index.ts": {
-    "mtime": 1796490689.939217,
-    "ast_hash": "209fbc36f50cefd1330b6acb4b54d449",
+    "mtime": 1796500193.213966,
+    "ast_hash": "655473f01514635a765c5831dd846ed4",
     "semantic_hash": ""
   },
   "packages/shared/src/types/config.types.ts": {
@@ -1195,8 +1195,8 @@
     "semantic_hash": ""
   },
   "packages/shared/src/emit/index.ts": {
-    "mtime": 1796490689.9382153,
-    "ast_hash": "b7674596295a8f1e076e493de4fc2e91",
+    "mtime": 1796500193.2129624,
+    "ast_hash": "ba6173ac4b6d35b692548a799dc11fb1",
     "semantic_hash": ""
   },
   "packages/shared/src/emit/query-params.emit.ts": {
@@ -1215,8 +1215,8 @@
     "semantic_hash": ""
   },
   "packages/shared/tests/emit.test.ts": {
-    "mtime": 1795315329.382811,
-    "ast_hash": "4e9b7e38cd744de0277d28cb99852ec5",
+    "mtime": 1796500627.77482,
+    "ast_hash": "fe7f42bf42034fd5c0d3364dfe9378e0",
     "semantic_hash": ""
   },
   "docs/guide/plugin-authoring.md": {
@@ -1255,8 +1255,8 @@
     "semantic_hash": ""
   },
   "ARCHITECTURE.md": {
-    "mtime": 1796490956.9649136,
-    "ast_hash": "426d0a72a5fabfaf3f5bbadc73fe044f",
+    "mtime": 1796500370.8378696,
+    "ast_hash": "dc17f5f792a2ffb24539e37f7080c37f",
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/perf-benchmark.test.ts": {
@@ -2265,8 +2265,8 @@
     "semantic_hash": ""
   },
   "packages/shared/src/emit/sequence.emit.ts": {
-    "mtime": 1795315329.373348,
-    "ast_hash": "39acb15d72cf913dec45cbe46dc9e299",
+    "mtime": 1796500187.1732411,
+    "ast_hash": "1a802ba5f283b55341bc7f28ab0b089a",
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/angular-method-contract.test.ts": {
@@ -2285,8 +2285,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/global-named-models.test.ts": {
-    "mtime": 1796490859.8513894,
-    "ast_hash": "23eb4c1377c4ab4ecabd9b586e1f6e35",
+    "mtime": 1796500251.2690322,
+    "ast_hash": "43323f6c006ee3e6bd0bc041d281729a",
     "semantic_hash": ""
   },
   "packages/plugins/http-resource/tests/global-named-models.test.ts": {
