@@ -218,15 +218,21 @@ elsewhere. A reference is a type name without type arguments: no model takes
 any, so `Array<T>` and `Observable<T>` are the generated code's own.
 
 What the file imported or declared before the fix ran is the generator's, and
-a model of that name is not imported over it (`HttpParams`). Neither is one
-named like a built-in the generated code uses under that name: a global used
-as a value (`new FormData()`), a generic used in the same file, or a type
-listed in `EMITTED_BUILT_IN_TYPES` (`Blob`, `Date`, `ArrayBuffer`). Those
-three are a list because a bare `Blob` in a signature does not say whether it
-came from a schema; a generator that starts naming another built-in type that
-way adds it there, and a test compares the list with what the fixtures
-generate. Each of these collisions is a warning: the reference keeps the wrong
-type until the schema is renamed or `naming.models` tells the two apart.
+a model of that name is not imported over it (`HttpParams`). That only holds
+for a type the generator imports itself: left to the fix, a name the models
+export too is taken from the models. So a service that streams plain events
+writes out its import of `ServerSentEvent`, the one type of
+`utils/http-stream.ts` a signature names, while the readers stay with the fix.
+
+Neither is a model imported over a built-in the generated code uses under that
+name: a global used as a value (`new FormData()`), a generic used in the same
+file, or a type listed in `EMITTED_BUILT_IN_TYPES` (`Blob`, `Date`,
+`ArrayBuffer`). Those three are a list because a bare `Blob` in a signature
+does not say whether it came from a schema; a generator that starts naming
+another built-in type that way adds it there, and a test compares the list
+with what the fixtures generate. Each of these collisions is a warning: the
+reference keeps the wrong type until the schema is renamed or `naming.models`
+tells the two apart.
 
 ### Segregated config views
 

@@ -100,6 +100,8 @@ export {
     signalAwareParamValue,
     getStreamItemType,
     revivesDates,
+    SERVER_SENT_EVENT_TYPE,
+    streamsPlainEvents,
 } from "./emit";
 export type {
     DateReviverEmit,

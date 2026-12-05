@@ -18,9 +18,11 @@ import {
     reservedMemberCollision,
     resolveArgumentNames,
     revivesDates,
+    SERVER_SENT_EVENT_TYPE,
     SERVICE_ARGUMENT_PROFILE,
     NormalizedOperation,
     SERVICE_GENERATOR_HEADER_COMMENT,
+    streamsPlainEvents,
     SwaggerParser,
 } from "@ng-openapi/shared";
 import * as path from "path";
@@ -171,6 +173,11 @@ export class ServiceGenerator {
             },
             ...(dateReviver
                 ? [{ namedImports: ["DateInterceptor"], moduleSpecifier: "../utils/date-transformer" }]
+                : []),
+            // Written out, unlike the readers: a schema can have this name too,
+            // and left to the language service the import came from the models.
+            ...(operations.some(streamsPlainEvents)
+                ? [{ namedImports: [SERVER_SENT_EVENT_TYPE], moduleSpecifier: "../utils/http-stream" }]
                 : []),
         ]);
 

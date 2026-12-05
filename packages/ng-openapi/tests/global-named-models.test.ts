@@ -430,6 +430,93 @@ describe("models named like something the generated code uses itself (#147)", ()
         expectModelReferencesBound(output, { except: ["HttpParams"] });
         expectGeneratedCodeCompiles(output);
     });
+
+    describe("the event type of a plain event stream", () => {
+        // An event stream whose schema describes the payload emits events, and
+        // the method is typed with the `ServerSentEvent` of the generated
+        // `utils/http-stream.ts`. The models export one too here, and the
+        // language service takes theirs.
+        const spec = {
+            openapi: "3.2.0",
+            info,
+            paths: {
+                "/feed": {
+                    get: {
+                        tags: ["Feed"],
+                        operationId: "watchFeed",
+                        responses: {
+                            "200": {
+                                description: "OK",
+                                content: { "text/event-stream": { itemSchema: ref("Entry") } },
+                            },
+                        },
+                    },
+                },
+                "/feed/last": {
+                    get: { tags: ["Feed"], operationId: "getLastEvent", responses: ok(ref("ServerSentEvent")) },
+                },
+            },
+            components: {
+                schemas: {
+                    Entry: { type: "object", properties: { id: { type: "string" } } },
+                    ServerSentEvent: { type: "object", properties: { topic: { type: "string" } } },
+                },
+            },
+        };
+        // The normalizer has a warning of its own about the stream, which names the type in backticks.
+        const aboutTheName = (warnings: string[]) =>
+            warnings.filter((warning) => warning.includes('Generated type "ServerSentEvent"'));
+
+        it("is kept, and warns", async () => {
+            const { output, warnings, read } = await generate("stream-event-names-", spec);
+
+            // What the stream emits is the helper's event, whatever the schema of that name says.
+            const feed = read("services", "feed.service.ts");
+            expect(feed).toContain("watchFeed(options?: RequestOptions<'text'>): Observable<ServerSentEvent> {");
+            expect(importedFrom(feed, "../utils/http-stream")).toContain("ServerSentEvent");
+            expect(importedFrom(feed, "../models")).not.toContain("ServerSentEvent");
+
+            expect(aboutTheName(warnings)).toHaveLength(1);
+            expect(aboutTheName(warnings)[0]).toContain("../utils/http-stream");
+            expect(aboutTheName(warnings)[0]).toContain("naming.models");
+
+            // Not compiled as a whole: the root index re-exports both the models and
+            // the helper, so it has the name twice. That collision is its own.
+            expectModelReferencesBound(output, { except: ["ServerSentEvent"] });
+        });
+
+        it("has nothing to warn about once `naming.models` tells the two apart", async () => {
+            const { output, warnings, read } = await generate("stream-event-names-decorated-", spec, {
+                naming: { models: { suffix: "Dto" } },
+            });
+
+            const feed = read("services", "feed.service.ts");
+            expect(importedFrom(feed, "../utils/http-stream")).toContain("ServerSentEvent");
+            expect(importedFrom(feed, "../models")).toContain("ServerSentEventDto");
+            expect(aboutTheName(warnings)).toEqual([]);
+
+            expectModelReferencesBound(output);
+            expectGeneratedCodeCompiles(output);
+        });
+
+        it("is the model's in a service that streams no plain events", async () => {
+            // Nothing in this file is the helper's: the name is the schema's alone.
+            const { paths, ...rest } = spec;
+            const { read } = await generate("stream-event-names-elsewhere-", {
+                ...rest,
+                paths: {
+                    "/feed": paths["/feed"],
+                    "/archive/last": {
+                        get: { tags: ["Archive"], operationId: "getArchived", responses: ok(ref("ServerSentEvent")) },
+                    },
+                },
+            });
+
+            const archive = read("services", "archive.service.ts");
+            expect(importedFrom(archive, "../models")).toContain("ServerSentEvent");
+            expect(archive).not.toContain("../utils/http-stream");
+        });
+    });
 });
 
 /**

@@ -19,6 +19,8 @@ export {
     emitSequenceStreamOperator,
     getStreamItemType,
     revivesDates,
+    SERVER_SENT_EVENT_TYPE,
+    streamsPlainEvents,
 } from "./sequence.emit";
 export type { DateReviverEmit } from "./sequence.emit";
 export { emitServiceDecorator } from "./service-decorator.emit";
