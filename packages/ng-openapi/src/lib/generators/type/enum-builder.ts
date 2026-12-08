@@ -32,8 +32,13 @@ export class EnumBuilder {
     }
 
     build(name: string, definition: SwaggerDefinition): StatementStructures[] {
-        const values = definition.enum;
-        if (!values?.length) return [];
+        const allValues = definition.enum;
+        if (!allValues?.length) return [];
+        // OpenAPI 3.1 allows `null` in an enum. It has no member name, so it
+        // is left out of the members; the union style keeps it in the type.
+        const hasNull = allValues.some((value) => value === null);
+        const values = allValues.filter((value): value is EnumValue => value !== null);
+        if (!values.length) return [];
         const names = definition.enumMemberNames ?? values.map((value) => toEnumKey(value));
         // With generateEnumBasedOnDescription the description is a JSON
         // payload of member names, not prose worth a doc comment.
@@ -41,7 +46,7 @@ export class EnumBuilder {
 
         return this.config.options.enumStyle === "enum"
             ? this.buildEnumAsEnum(name, values, names, docs)
-            : this.buildEnumAsUnion(name, values, names, docs);
+            : this.buildEnumAsUnion(name, values, names, docs, hasNull);
     }
 
     private buildEnumAsEnum(
@@ -74,6 +79,7 @@ export class EnumBuilder {
         values: EnumValue[],
         names: string[],
         docs?: string[],
+        hasNull = false,
     ): StatementStructures[] {
         const literals = values.map((value) =>
             typeof value === "string" ? `'${escapeString(value)}'` : isNaN(value) ? `'${value}'` : `${value}`,
@@ -84,7 +90,7 @@ export class EnumBuilder {
             {
                 kind: StructureKind.TypeAlias,
                 name,
-                type: literals.join(" | "),
+                type: (hasNull ? [...literals, "null"] : literals).join(" | "),
                 isExported: true,
                 docs,
             },
