@@ -193,6 +193,30 @@ describe("EnumBuilder", () => {
         expect(constant).toMatchObject({ kind: StructureKind.VariableStatement });
     });
 
+    it("skips null enum values instead of throwing (OpenAPI 3.1)", () => {
+        const [statement] = new EnumBuilder(baseConfig).build("Direction", {
+            enum: ["In", "Out", null],
+        } as unknown as SwaggerDefinition);
+        expect(statement).toMatchObject({
+            kind: StructureKind.Enum,
+            members: [
+                { name: "In", value: "In" },
+                { name: "Out", value: "Out" },
+            ],
+        });
+    });
+
+    it("keeps null in the union type in union style", () => {
+        const [alias] = new EnumBuilder(unionConfig).build("Direction", {
+            enum: ["In", null],
+        } as unknown as SwaggerDefinition);
+        expect(alias).toMatchObject({ kind: StructureKind.TypeAlias, type: "'In' | null" });
+    });
+
+    it("returns no statements for an enum of only null", () => {
+        expect(new EnumBuilder(baseConfig).build("Nil", { enum: [null] } as unknown as SwaggerDefinition)).toEqual([]);
+    });
+
     it("keeps mixed string/number enums all-strings in enum style", () => {
         const [statement] = new EnumBuilder(baseConfig).build("Mixed", {
             enum: ["a", 1],
