@@ -1,4 +1,6 @@
 import { Node, SourceFile, SyntaxKind, ts } from "ts-morph";
+import type { TypeMappingConfig } from "../types/config.types";
+import { getModelTypeNames } from "../utils/functions/class-names";
 
 /**
  * The imports of a generated file that names its models as text.
@@ -7,9 +9,10 @@ import { Node, SourceFile, SyntaxKind, ts } from "ts-morph";
  * the language service, and it gets models wrong in two ways. It imports a
  * name only when TypeScript cannot resolve it, so a model named `Document` or
  * `Error` is left bound to the global of that name. And when the name does
- * not resolve, it takes the first export of that name it finds, so a model
- * named `Subscription` or `Version` is imported from rxjs or Angular. Either
- * way the signature is typed with the wrong thing and compiles (#147).
+ * not resolve, it imports the export of that name it ranks first — one from a
+ * module the file imports from already, before any other — so a model named
+ * `Subscription` or `Version` is imported from rxjs or Angular. Either way
+ * the signature is typed with the wrong thing and compiles (#147).
  */
 
 /**
@@ -18,21 +21,43 @@ import { Node, SourceFile, SyntaxKind, ts } from "ts-morph";
  * from the built-in in a file that is only text, and importing it would retype
  * every signature that means the built-in — so it is left out, with a warning.
  *
+ * A date is typed `Date` only with that `dateType` (see `getTypeScriptType`),
+ * so only then is the name taken. Binary data is a `Blob` or an `ArrayBuffer`
+ * whatever the config says.
+ *
  * Only the ones named without type arguments. `Array<T>` or `Record<K, V>` is
  * never a model, and a global used as a value (`new FormData()`) is in the
  * file to be seen.
  */
-export const EMITTED_BUILT_IN_TYPES: ReadonlySet<string> = new Set(["ArrayBuffer", "Blob", "Date"]);
+export function emittedBuiltInTypes(dateType: TypeMappingConfig["options"]["dateType"]): ReadonlySet<string> {
+    return new Set(dateType === "Date" ? ["ArrayBuffer", "Blob", "Date"] : ["ArrayBuffer", "Blob"]);
+}
 
 export interface ModelImportSource {
-    /**
-     * Every identifier the file may need from the models barrel: the models
-     * (see `getModelTypeNames`) and, for a service, the request-parameter
-     * interfaces.
-     */
+    /** The models, under the names they are emitted with (see `getModelTypeNames`). */
     names: ReadonlySet<string>;
+    /**
+     * For a service: its request-parameter interfaces, which it takes from the
+     * same barrel. They are named by their operation, not by a schema.
+     */
+    requestParameters?: ReadonlySet<string>;
+    /** The built-in types the file may name as they stand (see `emittedBuiltInTypes`). */
+    builtIns: ReadonlySet<string>;
     /** The models barrel as the file sees it: `../models`, or `.` from inside the models directory. */
     moduleSpecifier: string;
+}
+
+/** What a generated file may import from the models barrel at `moduleSpecifier`, for this spec and config. */
+export function modelImportSource(
+    definitions: Record<string, unknown>,
+    config: TypeMappingConfig,
+    moduleSpecifier: string,
+): ModelImportSource {
+    return {
+        names: getModelTypeNames(definitions, config.options.naming?.models),
+        builtIns: emittedBuiltInTypes(config.options.dateType),
+        moduleSpecifier,
+    };
 }
 
 /**
@@ -58,7 +83,11 @@ export function emitMissingImports(
     const ownImports = importedNames(sourceFile);
     fixMissingImports();
 
-    const { referenced, generic } = modelReferences(sourceFile, models.names);
+    const isRequestParameters = (name: string): boolean => models.requestParameters?.has(name) ?? false;
+    const { referenced, generic } = modelReferences(
+        sourceFile,
+        (name) => models.names.has(name) || isRequestParameters(name),
+    );
     if (referenced.length === 0) {
         return;
     }
@@ -68,6 +97,8 @@ export function emitMissingImports(
     const imported = importedNames(sourceFile);
     const declared = declaredNames(sourceFile);
     let values: Set<string> | undefined;
+    const warn = (name: string, owner: string): void =>
+        onWarning?.(collisionWarning(name, owner, isRequestParameters(name) ? "requestParameters" : "model"));
 
     const missing: string[] = [];
     const guessed = new Set<string>();
@@ -78,15 +109,15 @@ export function emitMissingImports(
         }
         const ownImport = ownImports.get(name);
         if (ownImport !== undefined) {
-            onWarning?.(collisionWarning(name, `an import (from "${ownImport}")`));
+            warn(name, `an import (from "${ownImport}")`);
         } else if (declared.has(name)) {
-            onWarning?.(collisionWarning(name, "a declaration"));
+            warn(name, "a declaration");
         } else if (
-            EMITTED_BUILT_IN_TYPES.has(name) ||
+            models.builtIns.has(name) ||
             generic.has(name) ||
             (values ??= valueNames(sourceFile, referenced)).has(name)
         ) {
-            onWarning?.(collisionWarning(name, "a built-in"));
+            warn(name, "a built-in");
         } else {
             // Not the generator's and not the models': the language service's guess.
             if (importedFrom !== undefined) {
@@ -113,28 +144,53 @@ export function emitMissingImports(
     }
 }
 
+/** How a collision warning starts, by what the name belongs to. `collidingNames` reads it back. */
+const COLLISION_SUBJECTS = { model: "Generated type", requestParameters: "Request-parameter interface" } as const;
+const HAS_THE_NAME_OF = " has the name of ";
+
 /**
  * The same text for every file with the collision, so the run reports it once.
  * It names what the consumer gets: a type that is silently the wrong one, not
- * a compile error.
+ * a compile error. And a way out that works: `naming.models` renames a schema's
+ * type, while a request-parameter interface has its operation's name.
  */
-function collisionWarning(name: string, owner: string): string {
-    return (
-        `Generated type "${name}" has the name of ${owner} the generated code uses itself, so it is not imported ` +
-        "under that name: an operation that references it is typed with that instead. Renaming it in the spec, " +
-        "or decorating schema names with `naming.models`, tells the two apart."
-    );
+function collisionWarning(name: string, owner: string, subject: keyof typeof COLLISION_SUBJECTS): string {
+    const taken =
+        `${COLLISION_SUBJECTS[subject]} "${name}"${HAS_THE_NAME_OF}${owner} the generated code uses itself, ` +
+        "so it is not imported under that name: ";
+    return subject === "model"
+        ? `${taken}an operation that references it is typed with that instead. Renaming it in the spec, ` +
+              "or decorating schema names with `naming.models`, tells the two apart."
+        : `${taken}the operation that takes it is typed with that instead. Renaming the operationId gives ` +
+              "the interface another name.";
 }
 
 /**
- * The names in `modelNames` the file uses as a type: `referenced` without type
+ * The names a run's warnings say were not imported. A check of the output
+ * leaves those aside: they are bound to something else, and that was said.
+ */
+export function collidingNames(warnings: readonly string[]): Set<string> {
+    const subjects = Object.values(COLLISION_SUBJECTS).join("|");
+    const collision = new RegExp(`^(?:${subjects}) "([^"]+)"${HAS_THE_NAME_OF}`);
+    const names = new Set<string>();
+    for (const warning of warnings) {
+        const name = collision.exec(warning)?.[1];
+        if (name !== undefined) {
+            names.add(name);
+        }
+    }
+    return names;
+}
+
+/**
+ * The importable names the file uses as a type: `referenced` without type
  * arguments, in order of first use, and `generic` with them. No model takes
  * type arguments, so the second kind is the generated code's own use of a
  * name — `Array<T>`, `Observable<T>` — and not a reference to a model.
  */
 function modelReferences(
     sourceFile: SourceFile,
-    modelNames: ReadonlySet<string>,
+    isImportable: (name: string) => boolean,
 ): { referenced: string[]; generic: Set<string> } {
     const referenced = new Set<string>();
     const generic = new Set<string>();
@@ -144,7 +200,7 @@ function modelReferences(
             typeName = typeName.getLeft();
         }
         const name = typeName.getText();
-        if (!modelNames.has(name)) {
+        if (!isImportable(name)) {
             continue;
         }
         if (reference.getTypeArguments().length > 0) {

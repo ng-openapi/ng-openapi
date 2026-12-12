@@ -3,6 +3,7 @@ import {
     emitDocs,
     emitMissingImports,
     MethodGenOptions,
+    ModelImportSource,
     NormalizedOperation,
     pascalCase,
     REQUEST_PARAMS_GENERATOR_HEADER_COMMENT,
@@ -55,7 +56,7 @@ export class RequestParamsGenerator {
         return this.registry;
     }
 
-    generate(outputRoot: string, modelNames: ReadonlySet<string>): void {
+    generate(outputRoot: string, models: ModelImportSource): void {
         if (this.registry.size === 0) {
             return;
         }
@@ -75,7 +76,7 @@ export class RequestParamsGenerator {
         // Imports before the header comment: inserting the first import into a
         // file that starts with plain comment text trips up ts-morph.
         // The interfaces sit next to the models, so their barrel is this directory.
-        emitMissingImports(sourceFile, { names: modelNames, moduleSpecifier: "." }, this.onWarning, () =>
+        emitMissingImports(sourceFile, { ...models, moduleSpecifier: "." }, this.onWarning, () =>
             this.addMissingImports(sourceFile),
         );
         sourceFile.formatText();

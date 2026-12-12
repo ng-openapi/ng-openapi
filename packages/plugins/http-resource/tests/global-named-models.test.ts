@@ -100,9 +100,65 @@ describe("models named like a TypeScript global, in resources (#147)", () => {
         expectGeneratedCodeCompiles(output, "httpResource output");
     });
 
+    it("goes by the name a model is emitted under, not by the schema's", async () => {
+        // Neither schema is named like a global; `naming.models` makes them so.
+        const spec = {
+            openapi: "3.0.3",
+            info,
+            paths: {
+                "/custom": { get: { tags: ["Things"], operationId: "getCustom", responses: ok(ref("Custom")) } },
+                "/message": { get: { tags: ["Things"], operationId: "getMessage", responses: ok(ref("Message")) } },
+            },
+            components: {
+                schemas: {
+                    Custom: { type: "object", properties: { id: { type: "string" } } },
+                    Message: { type: "object", properties: { text: { type: "string" } } },
+                },
+            },
+        };
+        const { output, read } = await generate("hr-global-names-decorated-", spec, {
+            naming: { models: { suffix: "Event" } },
+        });
+
+        expect(importedFrom(read("resources", "things.resource.ts"), "../models")).toEqual(
+            expect.arrayContaining(["CustomEvent", "MessageEvent"]),
+        );
+
+        expectModelReferencesBound(output);
+        expectGeneratedCodeCompiles(output, "httpResource output");
+    });
+
+    it("imports a model named `Date` where dates are typed as strings", async () => {
+        // No resource of such a client names the built-in, so the name is the model's.
+        const spec = {
+            openapi: "3.0.3",
+            info,
+            paths: {
+                "/dates/{id}": {
+                    get: {
+                        tags: ["Dates"],
+                        operationId: "getDate",
+                        parameters: [idParameter],
+                        responses: ok(ref("Date")),
+                    },
+                },
+            },
+            components: {
+                schemas: { Date: { type: "object", properties: { iso: { type: "string" } } } },
+            },
+        };
+        const { output, warnings, read } = await generate("hr-date-names-", spec, { generateServices: false });
+
+        expect(importedFrom(read("resources", "dates.resource.ts"), "../models")).toEqual(["Date"]);
+        expect(warnings).toEqual([]);
+
+        expectModelReferencesBound(output);
+        expectGeneratedCodeCompiles(output, "httpResource output");
+    });
+
     it("imports a model named like an export of rxjs or Angular from the models", async () => {
-        // Unresolved, so the language service imports it — from the first
-        // module it finds exporting the name, which is not the models.
+        // Unresolved, so the language service imports it — from the module it
+        // ranks first among those exporting the name, which is not the models.
         const spec = {
             openapi: "3.0.3",
             info,

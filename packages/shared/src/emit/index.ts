@@ -29,5 +29,5 @@ export { emitResponseTypeOption, joinRequestOptionEntries } from "./response-typ
 export { emitUrlConstruction, emitUrlExpression, plainParamValue, signalAwareParamValue } from "./url.emit";
 export type { QueryStringEmit } from "./url.emit";
 export { emitJsonFile, emitTextFile } from "./text-file.emit";
-export { EMITTED_BUILT_IN_TYPES, emitMissingImports } from "./model-imports.emit";
+export { collidingNames, emitMissingImports, emittedBuiltInTypes, modelImportSource } from "./model-imports.emit";
 export type { ModelImportSource } from "./model-imports.emit";

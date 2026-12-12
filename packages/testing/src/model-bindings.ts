@@ -4,7 +4,8 @@ import { expect } from "vitest";
 
 /**
  * Asserts that every type reference named like a generated model is bound to
- * that model, in every generated file.
+ * that model, in the files that take their model imports from the language
+ * service: the services, the resources and the request-parameter interfaces.
  *
  * Compilation cannot see the opposite. A model named `Document`, `Event` or
  * `Error` shares its name with a global, so a file that references it without
@@ -12,20 +13,35 @@ import { expect } from "vitest";
  * diagnostic (#147). Only asking the checker where each name was declared can
  * tell the two apart.
  *
- * `except` lists names that are left bound to something else on purpose.
+ * The other files are left out because the question has no answer there. The
+ * helpers under `utils/` and the providers name built-ins and Angular types
+ * for themselves and never a model, and a bare `Blob` in a model file may be
+ * the built-in the property means.
+ *
+ * `except` lists names that are left bound to something else on purpose: for
+ * a run, the ones it warned about (`collidingNames`).
  */
-export function expectModelReferencesBound(outputDir: string, options: { except?: string[] } = {}): void {
+export function expectModelReferencesBound(outputDir: string, options: { except?: Iterable<string> } = {}): void {
+    expect(unboundModelReferences(outputDir, options), "model references not bound to the generated models").toEqual(
+        [],
+    );
+}
+
+/** What `expectModelReferencesBound` reports: a line for each file and name. */
+export function unboundModelReferences(outputDir: string, options: { except?: Iterable<string> } = {}): string[] {
     const project = loadGeneratedOutput(outputDir);
 
     const barrel = project.getSourceFileOrThrow(join(outputDir, "models", "index.ts"));
     const modelsDir = barrel.getDirectory();
     const modelNames = new Set(barrel.getExportedDeclarations().keys());
-    // Guards the guard: with no names to look for, nothing below is checked.
+    // Guards the guard: with no names or no files to look at, nothing below is checked.
     expect(modelNames.size, "the models barrel exports nothing").toBeGreaterThan(0);
+    const importers = modelImporters(project, outputDir);
+    expect(importers.length, "no generated file that imports models found").toBeGreaterThan(0);
     const except = new Set(options.except);
 
     const offenders = new Set<string>();
-    for (const sourceFile of project.getSourceFiles()) {
+    for (const sourceFile of importers) {
         for (const { name, declarations, hasTypeArguments } of typeReferences(sourceFile)) {
             // No model takes type arguments: `Observable<T>` is not a reference to a model named Observable.
             if (!modelNames.has(name) || except.has(name) || hasTypeArguments) {
@@ -45,7 +61,7 @@ export function expectModelReferencesBound(outputDir: string, options: { except?
         }
     }
 
-    expect([...offenders], "model references not bound to the generated models").toEqual([]);
+    return [...offenders];
 }
 
 /**
@@ -55,26 +71,16 @@ export function expectModelReferencesBound(outputDir: string, options: { except?
  *
  * These are the names a model cannot be imported under without retyping the
  * signatures that mean the built-in, and nothing in the file tells the two
- * apart, so the generator keeps a list of them (`EMITTED_BUILT_IN_TYPES`).
- * This is what that list is checked against. `Array<T>` and its like are left
- * out: a name with type arguments is never a model.
+ * apart, so the generator keeps a list of them (`emittedBuiltInTypes`). This
+ * is what that list is checked against. `Array<T>` and its like are left out:
+ * a name with type arguments is never a model.
  */
 export function bareBuiltInTypeReferences(outputDir: string): Set<string> {
     const project = loadGeneratedOutput(outputDir);
     const program = project.getProgram().compilerObject;
-    // The services, the resources and the request-parameter interfaces.
-    const importers = [
-        ...["services", "resources"].flatMap(
-            (directory) => project.getDirectory(join(outputDir, directory))?.getSourceFiles() ?? [],
-        ),
-        project.getSourceFile(join(outputDir, "models", "request-params.ts")),
-    ];
 
     const names = new Set<string>();
-    for (const sourceFile of importers) {
-        if (!sourceFile) {
-            continue;
-        }
+    for (const sourceFile of modelImporters(project, outputDir)) {
         for (const { name, declarations, hasTypeArguments } of typeReferences(sourceFile)) {
             if (hasTypeArguments) {
                 continue;
@@ -90,6 +96,17 @@ export function bareBuiltInTypeReferences(outputDir: string): Set<string> {
         }
     }
     return names;
+}
+
+/** The files `emitMissingImports` writes the imports of: services, resources, request-parameter interfaces. */
+function modelImporters(project: Project, outputDir: string): SourceFile[] {
+    const requestParams = project.getSourceFile(join(outputDir, "models", "request-params.ts"));
+    return [
+        ...["services", "resources"].flatMap(
+            (directory) => project.getDirectory(join(outputDir, directory))?.getSourceFiles() ?? [],
+        ),
+        ...(requestParams ? [requestParams] : []),
+    ];
 }
 
 function loadGeneratedOutput(outputDir: string): Project {

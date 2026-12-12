@@ -11,7 +11,7 @@ import {
 import type { GeneratorConfig } from "ng-openapi";
 import { generateFromConfig } from "ng-openapi";
 import { HttpResourcePlugin } from "@ng-openapi/http-resource";
-import { EMITTED_BUILT_IN_TYPES } from "@ng-openapi/shared";
+import { collidingNames, emittedBuiltInTypes } from "@ng-openapi/shared";
 
 /**
  * Regression coverage for #147: a schema named `Document` was declared in the
@@ -213,9 +213,11 @@ describe("models named like a TypeScript global (#147)", () => {
 
 /**
  * The other way the language service gets a model wrong. A name it cannot
- * resolve it imports from the first module it finds exporting one — and rxjs
- * and Angular, which every generated file imports from already, export a
- * `Subscription` and a `Version`.
+ * resolve it imports from the module it ranks first among those exporting
+ * one, and that is not always the models: rxjs exports a `Subscription` and
+ * Angular a `Version`. A service imports from both already, which puts them
+ * first. The request-parameter interfaces import from neither, and get
+ * rxjs's `Subscription` all the same.
  */
 describe("models named like an export of rxjs or Angular (#147)", () => {
     const spec = {
@@ -320,6 +322,99 @@ describe("models named like something the generated code uses itself (#147)", ()
 
         expectModelReferencesBound(output, { except: ["Blob"] });
         expectGeneratedCodeCompiles(output);
+    });
+
+    it("keeps `ArrayBuffer`, the type of a response that is bytes without a schema, and warns", async () => {
+        const spec = {
+            openapi: "3.0.3",
+            info,
+            paths: {
+                "/buffers/{id}": {
+                    get: {
+                        tags: ["Buffers"],
+                        operationId: "getBuffer",
+                        parameters: [idParameter],
+                        responses: ok(ref("ArrayBuffer")),
+                    },
+                },
+                "/buffers/{id}/content": {
+                    get: {
+                        tags: ["Buffers"],
+                        operationId: "readBuffer",
+                        parameters: [idParameter],
+                        responses: { "200": { description: "OK", content: { "image/png": {} } } },
+                    },
+                },
+            },
+            components: {
+                schemas: { ArrayBuffer: { type: "object", properties: { id: { type: "string" } } } },
+            },
+        };
+        const { output, warnings, read } = await generate("built-in-names-buffer-", spec);
+
+        const buffers = read("services", "buffers.service.ts");
+        expect(buffers).toContain("Observable<ArrayBuffer>");
+        expect(importedFrom(buffers, "../models")).not.toContain("ArrayBuffer");
+
+        const aboutArrayBuffer = warnings.filter((warning) => warning.includes('"ArrayBuffer"'));
+        expect(aboutArrayBuffer).toHaveLength(1);
+        expect(aboutArrayBuffer[0]).toContain("built-in");
+
+        expectModelReferencesBound(output, { except: ["ArrayBuffer"] });
+        expectGeneratedCodeCompiles(output);
+    });
+
+    describe("a schema named `Date`", () => {
+        const spec = {
+            openapi: "3.0.3",
+            info,
+            paths: {
+                "/dates/{id}": {
+                    get: {
+                        tags: ["Dates"],
+                        operationId: "getDate",
+                        parameters: [
+                            idParameter,
+                            { name: "after", in: "query", schema: { type: "string", format: "date-time" } },
+                        ],
+                        responses: ok(ref("Date")),
+                    },
+                },
+            },
+            components: {
+                schemas: { Date: { type: "object", properties: { iso: { type: "string" } } } },
+            },
+        };
+
+        it("is kept out where dates are typed `Date`, and warns", async () => {
+            const { output, warnings, read } = await generate("built-in-names-date-", spec, { dateType: "Date" });
+
+            // The parameter is a real Date; importing the model would retype it.
+            const dates = read("services", "dates.service.ts");
+            expect(dates).toContain("after?: Date");
+            expect(importedFrom(dates, "../models")).not.toContain("Date");
+
+            const aboutDate = warnings.filter((warning) => warning.includes('"Date"'));
+            expect(aboutDate).toHaveLength(1);
+            expect(aboutDate[0]).toContain("built-in");
+
+            expectModelReferencesBound(output, { except: ["Date"] });
+            expectGeneratedCodeCompiles(output);
+        });
+
+        it("is imported where dates are typed as strings, which leaves the name free", async () => {
+            const { output, warnings, read } = await generate("built-in-names-date-string-", spec, {
+                dateType: "string",
+            });
+
+            const dates = read("services", "dates.service.ts");
+            expect(dates).toContain("after?: string");
+            expect(importedFrom(dates, "../models")).toContain("Date");
+            expect(warnings).toEqual([]);
+
+            expectModelReferencesBound(output);
+            expectGeneratedCodeCompiles(output);
+        });
     });
 
     it("has nothing to warn about once `naming.models` tells the two apart", async () => {
@@ -431,6 +526,46 @@ describe("models named like something the generated code uses itself (#147)", ()
         expectGeneratedCodeCompiles(output);
     });
 
+    it("says how to rename a request-parameter interface the service cannot import", async () => {
+        // The parameters of an operation `http` are an interface `HttpParams`.
+        const spec = {
+            openapi: "3.0.3",
+            info,
+            paths: {
+                "/http/{id}": {
+                    get: {
+                        tags: ["Net"],
+                        operationId: "http",
+                        parameters: [idParameter],
+                        responses: ok(ref("Reply")),
+                    },
+                },
+            },
+            components: { schemas: { Reply: { type: "object", properties: { id: { type: "string" } } } } },
+        };
+        const { output, warnings, read } = await generate("import-names-request-params-", spec, {
+            useSingleRequestParameter: true,
+            // Decorating the schemas does not rename it, so the warning must not send anyone there.
+            naming: { models: { suffix: "Dto" } },
+        });
+
+        expect(read("models", "request-params.ts")).toContain("export interface HttpParams {");
+        const net = read("services", "net.service.ts");
+        expect(importedFrom(net, "@angular/common/http")).toContain("HttpParams");
+        expect(importedFrom(net, "../models")).not.toContain("HttpParams");
+
+        const aboutHttpParams = warnings.filter((warning) => warning.includes('"HttpParams"'));
+        expect(aboutHttpParams).toHaveLength(1);
+        expect(aboutHttpParams[0]).toContain("Request-parameter interface");
+        expect(aboutHttpParams[0]).toContain("operationId");
+        expect(aboutHttpParams[0]).not.toContain("naming.models");
+
+        // What a check of a whole run leaves aside is what the run reported. Not
+        // compiled: the method reads the parameters off Angular's `HttpParams`.
+        expect([...collidingNames(warnings)]).toEqual(["HttpParams"]);
+        expectModelReferencesBound(output, { except: collidingNames(warnings) });
+    });
+
     describe("the event type of a plain event stream", () => {
         // An event stream whose schema describes the payload emits events, and
         // the method is typed with the `ServerSentEvent` of the generated
@@ -524,30 +659,46 @@ describe("models named like something the generated code uses itself (#147)", ()
  * in a generated file says whether a `Blob` is the built-in or a schema of
  * that name. A list can fall behind the emitters: a built-in they start to
  * name and the list does not know would be imported as a model wherever a
- * spec has a schema called that.
+ * spec has a schema called that. And a name the list keeps for nothing warns
+ * about a schema that could have been imported.
  */
 describe("the built-in types the generated code names as they stand (#147)", () => {
-    it("are all ones a model is not imported as", async () => {
-        const named = new Set<string>();
-        for (const fixture of ["swagger-2.0", "openapi-3.0", "openapi-3.1", "openapi-3.2", "edge-cases"] as const) {
-            const output = outputDirs.create(`built-ins-${fixture}-`);
-            await generateFromConfig({
-                input: fixturePath(fixture),
-                output,
-                // Dates as `Date`, and the parameters in interfaces of their own.
-                options: {
-                    dateType: "Date",
-                    enumStyle: "enum",
-                    generateServices: true,
-                    useSingleRequestParameter: true,
+    const FIXTURES = ["swagger-2.0", "openapi-3.0", "openapi-3.1", "openapi-3.2", "edge-cases"] as const;
+    // What no fixture has: a date that is a parameter, and a response that is bytes without a schema.
+    const probe = {
+        openapi: "3.0.3",
+        info,
+        paths: {
+            "/snapshots": {
+                get: {
+                    tags: ["Snapshots"],
+                    operationId: "getSnapshot",
+                    parameters: [{ name: "at", in: "query", schema: { type: "string", format: "date-time" } }],
+                    responses: { "200": { description: "OK", content: { "image/png": {} } } },
                 },
+            },
+        },
+    };
+
+    // Every fixture once. Where dates are strings, one with a binary response is enough next to the probe.
+    it.each([
+        ["Date", FIXTURES],
+        ["string", ["openapi-3.0"]],
+    ] as const)("are the list, with dates typed as %s", async (dateType, fixtures) => {
+        const inputs = [...fixtures.map(fixturePath), writeSpec(outputDirs.create("built-ins-probe-"), probe)];
+        const named = new Set<string>();
+        for (const input of inputs) {
+            const output = outputDirs.create("built-ins-");
+            await generateFromConfig({
+                input,
+                output,
+                // The parameters in interfaces of their own, and resources next to the services.
+                options: { dateType, enumStyle: "enum", generateServices: true, useSingleRequestParameter: true },
                 plugins: [HttpResourcePlugin],
             });
             bareBuiltInTypeReferences(output).forEach((name) => named.add(name));
         }
 
-        // Guards the guard: an empty scan would pass whatever the list says.
-        expect([...named]).toContain("Blob");
-        expect([...named].filter((name) => !EMITTED_BUILT_IN_TYPES.has(name))).toEqual([]);
+        expect([...named].sort()).toEqual([...emittedBuiltInTypes(dateType)].sort());
     });
 });

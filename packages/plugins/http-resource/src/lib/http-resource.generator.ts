@@ -11,10 +11,11 @@ import {
     getBasePathTokenName,
     getClientContextTokenName,
     getInterceptorsTokenName,
-    getModelTypeNames,
     getResourceClassName,
     groupOperationsByController,
     assertDistinctMemberNames,
+    ModelImportSource,
+    modelImportSource,
     reservedMemberCollision,
     resolveArgumentNames,
     revivesDates,
@@ -45,7 +46,7 @@ export class HttpResourceGenerator implements IPluginGenerator {
     private config: GeneratorConfig;
     private methodGenerator: HttpResourceMethodGenerator;
     private indexGenerator: HttpResourceIndexGenerator;
-    private readonly modelNames: ReadonlySet<string>;
+    private readonly models: ModelImportSource;
     private readonly onWarning?: (message: string) => void;
 
     constructor(context: PluginGeneratorContext) {
@@ -55,7 +56,7 @@ export class HttpResourceGenerator implements IPluginGenerator {
         this.onWarning = context.onWarning;
         this.indexGenerator = new HttpResourceIndexGenerator(context.project, context.config.options.naming?.resources);
         this.methodGenerator = new HttpResourceMethodGenerator(context.config);
-        this.modelNames = getModelTypeNames(context.spec.definitions, context.config.options.naming?.models);
+        this.models = modelImportSource(context.spec.definitions, context.config, "../models");
     }
 
     async generate(outputRoot: string) {
@@ -101,7 +102,7 @@ export class HttpResourceGenerator implements IPluginGenerator {
 
         const sourceFile = this.project.createSourceFile(filePath, "", { overwrite: true });
         this.addServiceClass(sourceFile, controllerName, operations);
-        emitMissingImports(sourceFile, { names: this.modelNames, moduleSpecifier: "../models" }, this.onWarning);
+        emitMissingImports(sourceFile, this.models, this.onWarning);
         sourceFile.formatText();
         sourceFile.insertText(
             0,

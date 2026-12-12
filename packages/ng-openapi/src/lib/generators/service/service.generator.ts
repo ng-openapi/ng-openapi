@@ -11,10 +11,11 @@ import {
     getBasePathTokenName,
     getClientContextTokenName,
     getInterceptorsTokenName,
-    getModelTypeNames,
     getServiceClassName,
     assertDistinctMemberNames,
     groupOperationsByController,
+    ModelImportSource,
+    modelImportSource,
     reservedMemberCollision,
     resolveArgumentNames,
     revivesDates,
@@ -62,9 +63,8 @@ export class ServiceGenerator {
         }
 
         const controllerGroups = groupOperationsByController(paths, this.onWarning);
-        const modelNames = getModelTypeNames(spec.definitions, this.config.options.naming?.models);
         // What a service may need from the models barrel: the models, and its request-parameter interfaces.
-        let importable: ReadonlySet<string> = modelNames;
+        let models = modelImportSource(spec.definitions, this.config, "../models");
 
         if (this.config.options.useSingleRequestParameter) {
             const requestParamsGenerator = new RequestParamsGenerator(this.project, this.config, this.onWarning);
@@ -72,16 +72,16 @@ export class ServiceGenerator {
                 this.methodGenerator.generateMethodName(operation),
             );
             // Must run before the service files so fixMissingImports can resolve the interfaces
-            requestParamsGenerator.generate(outputRoot, modelNames);
-            importable = new Set([
-                ...modelNames,
-                ...[...this.requestObjects.values()].map((entry) => entry.interfaceName),
-            ]);
+            requestParamsGenerator.generate(outputRoot, models);
+            models = {
+                ...models,
+                requestParameters: new Set([...this.requestObjects.values()].map((entry) => entry.interfaceName)),
+            };
         }
 
         await Promise.all(
             Object.entries(controllerGroups).map(([controllerName, operations]) =>
-                this.generateServiceFile(controllerName, operations, outputDir, importable),
+                this.generateServiceFile(controllerName, operations, outputDir, models),
             ),
         );
     }
@@ -90,7 +90,7 @@ export class ServiceGenerator {
         controllerName: string,
         operations: NormalizedOperation[],
         outputDir: string,
-        importable: ReadonlySet<string>,
+        models: ModelImportSource,
     ) {
         const fileName = `${camelCase(controllerName)}.service.ts`;
         const filePath = path.join(outputDir, fileName);
@@ -99,7 +99,7 @@ export class ServiceGenerator {
 
         this.addServiceClass(sourceFile, controllerName, operations);
 
-        emitMissingImports(sourceFile, { names: importable, moduleSpecifier: "../models" }, this.onWarning);
+        emitMissingImports(sourceFile, models, this.onWarning);
         sourceFile.formatText();
         sourceFile.insertText(0, SERVICE_GENERATOR_HEADER_COMMENT(controllerName));
     }

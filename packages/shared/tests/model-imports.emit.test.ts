@@ -1,24 +1,26 @@
 import { Project, SourceFile } from "ts-morph";
 import { describe, expect, it } from "vitest";
-import { EMITTED_BUILT_IN_TYPES, emitMissingImports, getModelTypeNames } from "../src";
+import type { ModelImportSource } from "../src";
+import { collidingNames, emitMissingImports, emittedBuiltInTypes, getModelTypeNames, modelImportSource } from "../src";
 
 /**
  * `source` is the file the way a generator leaves it, its own imports
  * included. `languageService` stands in for `fixMissingImports()`: the edits
- * it would make, which here depend on nothing outside the test.
+ * it would make, which here depend on nothing outside the test. `models` is
+ * what differs from a service of a client that types its dates as `Date`.
  */
 function emit(
     source: string,
     modelNames: string[],
     languageService: (sourceFile: SourceFile) => void = () => undefined,
-    moduleSpecifier = "../models",
+    models: Partial<ModelImportSource> = {},
 ) {
     const project = new Project({ useInMemoryFileSystem: true });
     const sourceFile = project.createSourceFile("/out/services/things.service.ts", source);
     const warnings: string[] = [];
     emitMissingImports(
         sourceFile,
-        { names: new Set(modelNames), moduleSpecifier },
+        { names: new Set(modelNames), builtIns: emittedBuiltInTypes("Date"), moduleSpecifier: "../models", ...models },
         (message) => warnings.push(message),
         () => languageService(sourceFile),
     );
@@ -101,7 +103,7 @@ describe("emitMissingImports", () => {
             "export interface GetParams { body: Document }\n",
             ["Document"],
             addImport("./document", "Document"),
-            ".",
+            { moduleSpecifier: "." },
         );
 
         expect(imports(text)).toEqual(['import { Document } from "./document";']);
@@ -178,13 +180,24 @@ describe("emitMissingImports", () => {
             expect(warnings[0]).toContain("a declaration");
         });
 
-        it.each([...EMITTED_BUILT_IN_TYPES])("stays with the built-in type %s", (name) => {
+        // Written out, not read from the list: a name that drops off it has to fail here.
+        it.each(["ArrayBuffer", "Blob", "Date"])("stays with the built-in type %s", (name) => {
             const source = `export declare function get(): ${name};\n`;
             const { text, warnings } = emit(source, [name]);
 
             expect(text).toBe(source);
             expect(warnings).toHaveLength(1);
             expect(warnings[0]).toContain("a built-in");
+        });
+
+        it("has `Date` for a model where dates are typed as strings", () => {
+            // No signature of such a client names the built-in, so nothing is retyped.
+            const { text, warnings } = emit("export declare function get(at: string): Date;\n", ["Date"], undefined, {
+                builtIns: emittedBuiltInTypes("string"),
+            });
+
+            expect(imports(text)).toEqual(['import { Date } from "../models";']);
+            expect(warnings).toEqual([]);
         });
 
         it("stays with a global the file uses as a value", () => {
@@ -203,6 +216,68 @@ describe("emitMissingImports", () => {
             expect(warnings).toHaveLength(1);
             expect(warnings[0]).toContain('"FormData"');
             expect(warnings[0]).toContain("a built-in");
+        });
+
+        // Each has a reference to the model as well, or the file is left before a value is looked for.
+        const reference = "export declare function get(): FormData;\n";
+
+        it.each([
+            ["a shorthand property", "export const form = { FormData };\n"],
+            ["the left of a property access", "export const append = FormData.prototype.append;\n"],
+            ["an argument", "export const taken = String(FormData);\n"],
+        ])("counts %s as a use of the value", (_position, statement) => {
+            const { text, warnings } = emit(reference + statement, ["FormData"]);
+
+            expect(text).toBe(reference + statement);
+            expect(warnings).toHaveLength(1);
+            expect(warnings[0]).toContain("a built-in");
+        });
+
+        it.each([
+            ["a property key", "export const form = { FormData: 1 };\n"],
+            ["a member", "export class Form { FormData = 1; }\n"],
+            ["the right of a property access", "export const read = (form: any) => form.FormData;\n"],
+            ["a link in a comment", "/** Appends like {@link FormData.append}. */\nexport const noted = 1;\n"],
+            ["a type in a comment", "/** @param {FormData} form what is sent */\nexport function send(form: any) {}\n"],
+        ])("does not count %s as one", (_position, statement) => {
+            const { text, warnings } = emit(reference + statement, ["FormData"]);
+
+            expect(imports(text)).toEqual(['import { FormData } from "../models";']);
+            expect(warnings).toEqual([]);
+        });
+    });
+
+    describe("a request-parameter interface", () => {
+        const requestParameters = new Set(["HkdfParams", "HttpParams"]);
+
+        it("is imported like a model", () => {
+            // `HkdfParams` is a WebCrypto dictionary in the DOM's types.
+            const { text, warnings } = emit(
+                "export declare function hkdf(request: HkdfParams): void;\n",
+                [],
+                undefined,
+                {
+                    requestParameters,
+                },
+            );
+
+            expect(imports(text)).toEqual(['import { HkdfParams } from "../models";']);
+            expect(warnings).toEqual([]);
+        });
+
+        it("that the file cannot import is reported with a way out that works for it", () => {
+            const source =
+                'import { HttpParams } from "@angular/common/http";\n' +
+                "export declare function http(request: HttpParams): void;\n";
+            const { text, warnings } = emit(source, [], undefined, { requestParameters });
+
+            expect(text).toBe(source);
+            expect(warnings).toHaveLength(1);
+            expect(warnings[0]).toContain('Request-parameter interface "HttpParams"');
+            expect(warnings[0]).toContain('an import (from "@angular/common/http")');
+            // Named by its operation: decorating the schemas leaves it as it is.
+            expect(warnings[0]).toContain("operationId");
+            expect(warnings[0]).not.toContain("naming.models");
         });
     });
 
@@ -271,5 +346,54 @@ describe("getModelTypeNames", () => {
 
     it("applies the model naming decoration", () => {
         expect([...getModelTypeNames({ Custom: {} }, { prefix: "Api", suffix: "Event" })]).toEqual(["ApiCustomEvent"]);
+    });
+});
+
+describe("emittedBuiltInTypes", () => {
+    it("has `Date` only where dates are typed with it", () => {
+        expect([...emittedBuiltInTypes("Date")].sort()).toEqual(["ArrayBuffer", "Blob", "Date"]);
+        expect([...emittedBuiltInTypes("string")].sort()).toEqual(["ArrayBuffer", "Blob"]);
+    });
+});
+
+describe("modelImportSource", () => {
+    it("takes the names and the built-in types from the config", () => {
+        const models = modelImportSource(
+            { Custom: {} },
+            { options: { dateType: "string", naming: { models: { suffix: "Event" } } } },
+            "../models",
+        );
+
+        expect([...models.names]).toEqual(["CustomEvent"]);
+        expect(models.builtIns.has("Date")).toBe(false);
+        expect(models.moduleSpecifier).toBe("../models");
+    });
+});
+
+describe("collidingNames", () => {
+    it("reads back every name a file reported, whatever it collided with", () => {
+        const ownImport = 'import { HttpParams, QueryParams } from "./own";\n';
+        const warnings = [
+            ...emit(ownImport + "export declare function a(): HttpParams;\n", ["HttpParams"]).warnings,
+            ...emit("export class PetsService { self(): PetsService { return this; } }\n", ["PetsService"]).warnings,
+            ...emit("export declare function b(): Blob;\n", ["Blob"]).warnings,
+            ...emit(ownImport + "export declare function c(request: QueryParams): void;\n", [], undefined, {
+                requestParameters: new Set(["QueryParams"]),
+            }).warnings,
+        ];
+
+        // One of each: an import, a declaration, a built-in, a request-parameter interface.
+        expect(warnings).toHaveLength(4);
+        expect([...collidingNames(warnings)]).toEqual(["HttpParams", "PetsService", "Blob", "QueryParams"]);
+    });
+
+    it("takes no other warning for one", () => {
+        const others = [
+            'Request-parameter interface "GetPetParams" is already taken; the parameters of "getPet" in Pets are ' +
+                'exposed as "PetsGetPetParams". Renaming the operationId keeps the type name stable.',
+            "No API paths found in the specification",
+        ];
+
+        expect([...collidingNames(others)]).toEqual([]);
     });
 });

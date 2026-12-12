@@ -205,34 +205,47 @@ supplies `RequestOptions`, the request-parameter interfaces and the stream
 readers the same way. It gets models wrong in two ways (#147). It imports a
 name only when TypeScript cannot resolve it, so a model named like a global —
 `Document`, `Event`, `Error` — is left bound to the global. And a name that
-does not resolve it imports from the first module it finds exporting one, so a
-model named `Subscription` or `Version` comes from rxjs or Angular. Either way
-the signature is typed with the wrong thing, and compiles.
+does not resolve it imports from the module it ranks first among those
+exporting one: a module the file imports from already comes before any other,
+and of two new imports the one with the shorter path. So a model named
+`Subscription` or `Version` comes from rxjs or Angular. Either way the
+signature is typed with the wrong thing, and compiles.
 
 So no generator calls `fixMissingImports()` itself. `emitMissingImports`
 (`packages/shared/src/emit/model-imports.emit.ts`) notes what the file imports
 and declares, runs the fix, and then imports from the models barrel every name
 it was given — the models, plus the request-parameter interfaces for a
 service — that the file references and the fix left unbound or bound
-elsewhere. A reference is a type name without type arguments: no model takes
-any, so `Array<T>` and `Observable<T>` are the generated code's own.
+elsewhere. What it is given comes from `modelImportSource`, so the callers
+cannot differ on `naming.models` or on the built-in types below. A reference
+is a type name without type arguments: no model takes any, so `Array<T>` and
+`Observable<T>` are the generated code's own.
 
 What the file imported or declared before the fix ran is the generator's, and
 a model of that name is not imported over it (`HttpParams`). That only holds
-for a type the generator imports itself: left to the fix, a name the models
-export too is taken from the models. So a service that streams plain events
-writes out its import of `ServerSentEvent`, the one type of
-`utils/http-stream.ts` a signature names, while the readers stay with the fix.
+for a type the generator imports itself. `ServerSentEvent`, the one type of
+`utils/http-stream.ts` a signature names, was left to the fix, and with a
+schema of that name the fix took `../models`, the shorter path. So a service
+that streams plain events writes that import out, while the readers stay with
+the fix.
 
 Neither is a model imported over a built-in the generated code uses under that
 name: a global used as a value (`new FormData()`), a generic used in the same
-file, or a type listed in `EMITTED_BUILT_IN_TYPES` (`Blob`, `Date`,
-`ArrayBuffer`). Those three are a list because a bare `Blob` in a signature
-does not say whether it came from a schema; a generator that starts naming
-another built-in type that way adds it there, and a test compares the list
-with what the fixtures generate. Each of these collisions is a warning: the
-reference keeps the wrong type until the schema is renamed or `naming.models`
-tells the two apart.
+file, or a type listed by `emittedBuiltInTypes`. That is `Blob`, `ArrayBuffer`,
+and `Date` where `dateType` is `"Date"`, the one setting that puts it in a
+signature. They are a list because a bare `Blob` in a signature does not say
+whether it came from a schema; a generator that starts naming another built-in
+type that way adds it there, and a test holds the list against what the
+generator emits, in both directions.
+
+Each of these collisions is a warning: the reference keeps the wrong type
+until the name changes. For a schema that is a rename in the spec or
+`naming.models`. A request-parameter interface is named by its operation, so
+there it is another operationId, and the warning says which of the two.
+
+The model files are outside all of this. A schema named `Blob`, or `Date`
+with `dateType: "Date"`, is declared next to properties that mean the
+built-in, and takes them over without a warning.
 
 ### Segregated config views
 
@@ -347,9 +360,11 @@ Project (see above).
   output with `strict` + `noImplicitAny`, after stripping the shipped
   `@ts-nocheck` pragma. The generated code is provably strict-clean.
 - **Binding check** — `expectModelReferencesBound` asks the checker where each
-  type reference named like a model is declared. Strict-clean is not the same
-  as bound to the right thing: a model named like a global compiles against
-  the global.
+  type reference named like a model is declared, in the files
+  `emitMissingImports` writes the imports of. Strict-clean is not the same as
+  bound to the right thing: a model named like a global compiles against the
+  global. The hosted compile-check runs it too, and leaves aside the names the
+  run warned about (`collidingNames`).
 - **Unit tests** — parser/normalizer/emitters/type units directly.
 - **Package-scaffold build test** — generates with the `package` option and
   builds the output with a real ng-packagr, resolved from the workspace's own
