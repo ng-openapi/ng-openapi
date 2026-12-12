@@ -70,6 +70,25 @@ export type TypedMapDto = Record<string, _123metaDto>;
 /** A schema with no type information at all */
 export type UntypedDto = any;
 
+/** Named like the DOM's Document */
+export interface DocumentDto {
+    id: string;
+    title?: string;
+    location?: LocationDto;
+}
+
+/** Named like the DOM's Location */
+export enum LocationDto {
+    Archive = "archive",
+    Inbox = "inbox"
+}
+
+/** Named like the built-in Error */
+export interface ErrorDto {
+    code?: number;
+    message?: string;
+}
+
 /** Request Options for Angular HttpClient requests */
 export interface RequestOptions<TResponseType extends 'arraybuffer' | 'blob' | 'json' | 'text'> {
     headers?: HttpHeaders;

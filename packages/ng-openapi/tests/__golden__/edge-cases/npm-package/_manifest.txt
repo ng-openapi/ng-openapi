@@ -5,6 +5,7 @@ models/index.ts
 ng-package.json
 package.json
 providers.ts
+services/documents.service.ts
 services/index.ts
 services/noTags.service.ts
 services/oddNamesV2.service.ts

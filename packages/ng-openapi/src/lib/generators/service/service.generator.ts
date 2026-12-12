@@ -5,6 +5,7 @@ import {
     quoteLiteral,
     effectiveClientName,
     emitDateReviver,
+    emitMissingImports,
     emitServiceDecorator,
     GeneratorConfig,
     getBasePathTokenName,
@@ -13,12 +14,16 @@ import {
     getServiceClassName,
     assertDistinctMemberNames,
     groupOperationsByController,
+    ModelImportSource,
+    modelImportSource,
     reservedMemberCollision,
     resolveArgumentNames,
     revivesDates,
+    SERVER_SENT_EVENT_TYPE,
     SERVICE_ARGUMENT_PROFILE,
     NormalizedOperation,
     SERVICE_GENERATOR_HEADER_COMMENT,
+    streamsPlainEvents,
     SwaggerParser,
 } from "@ng-openapi/shared";
 import * as path from "path";
@@ -49,7 +54,8 @@ export class ServiceGenerator {
 
     async generate(outputRoot: string) {
         const outputDir = path.join(outputRoot, "services");
-        const paths = this.parser.getNormalizedSpec().operations;
+        const spec = this.parser.getNormalizedSpec();
+        const paths = spec.operations;
 
         if (paths.length === 0) {
             this.onWarning?.("No API paths found in the specification");
@@ -57,6 +63,8 @@ export class ServiceGenerator {
         }
 
         const controllerGroups = groupOperationsByController(paths, this.onWarning);
+        // What a service may need from the models barrel: the models, and its request-parameter interfaces.
+        let models = modelImportSource(spec.definitions, this.config, "../models");
 
         if (this.config.options.useSingleRequestParameter) {
             const requestParamsGenerator = new RequestParamsGenerator(this.project, this.config, this.onWarning);
@@ -64,17 +72,26 @@ export class ServiceGenerator {
                 this.methodGenerator.generateMethodName(operation),
             );
             // Must run before the service files so fixMissingImports can resolve the interfaces
-            requestParamsGenerator.generate(outputRoot);
+            requestParamsGenerator.generate(outputRoot, models);
+            models = {
+                ...models,
+                requestParameters: new Set([...this.requestObjects.values()].map((entry) => entry.interfaceName)),
+            };
         }
 
         await Promise.all(
             Object.entries(controllerGroups).map(([controllerName, operations]) =>
-                this.generateServiceFile(controllerName, operations, outputDir),
+                this.generateServiceFile(controllerName, operations, outputDir, models),
             ),
         );
     }
 
-    private async generateServiceFile(controllerName: string, operations: NormalizedOperation[], outputDir: string) {
+    private async generateServiceFile(
+        controllerName: string,
+        operations: NormalizedOperation[],
+        outputDir: string,
+        models: ModelImportSource,
+    ) {
         const fileName = `${camelCase(controllerName)}.service.ts`;
         const filePath = path.join(outputDir, fileName);
 
@@ -82,7 +99,8 @@ export class ServiceGenerator {
 
         this.addServiceClass(sourceFile, controllerName, operations);
 
-        sourceFile.fixMissingImports().formatText(); //TODO: add models
+        emitMissingImports(sourceFile, models, this.onWarning);
+        sourceFile.formatText();
         sourceFile.insertText(0, SERVICE_GENERATOR_HEADER_COMMENT(controllerName));
     }
 
@@ -155,6 +173,11 @@ export class ServiceGenerator {
             },
             ...(dateReviver
                 ? [{ namedImports: ["DateInterceptor"], moduleSpecifier: "../utils/date-transformer" }]
+                : []),
+            // Written out, unlike the readers: a schema can have this name too,
+            // and left to the language service the import came from the models.
+            ...(operations.some(streamsPlainEvents)
+                ? [{ namedImports: [SERVER_SENT_EVENT_TYPE], moduleSpecifier: "../utils/http-stream" }]
                 : []),
         ]);
 

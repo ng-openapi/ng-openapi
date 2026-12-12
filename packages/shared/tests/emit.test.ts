@@ -14,7 +14,9 @@ import {
     emitUrlExpression,
     getStreamItemType,
     joinRequestOptionEntries,
+    SERVER_SENT_EVENT_TYPE,
     signalAwareParamValue,
+    streamsPlainEvents,
 } from "@ng-openapi/shared";
 import { camelCase } from "@ng-openapi/shared";
 import type { ArgumentNames, Parameter } from "@ng-openapi/shared";
@@ -115,6 +117,19 @@ describe("sequence readers", () => {
         // Declared complete, or no sequence at all.
         expect(getStreamItemType(stream, config)).toBeUndefined();
         expect(getStreamItemType(undefined, config)).toBeUndefined();
+    });
+
+    it("says which operations name the event type, for the file to import it", () => {
+        const config = { options: { dateType: "string" as const } };
+        const events = { format: "event-stream" as const, contentType: "text/event-stream" };
+        const plain = { ...events, itemSchema: { type: "object" as const }, itemsArePlainEvents: true };
+        // An event the spec describes is a schema, imported like any other.
+        const described = { ...events, itemSchema: { $ref: "#/components/schemas/OrderEvent" } };
+
+        expect(getStreamItemType(plain, config)).toBe(SERVER_SENT_EVENT_TYPE);
+        expect(streamsPlainEvents({ responseSequence: plain })).toBe(true);
+        expect(streamsPlainEvents({ responseSequence: described })).toBe(false);
+        expect(streamsPlainEvents({ responseSequence: undefined })).toBe(false);
     });
 });
 

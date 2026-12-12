@@ -25,6 +25,7 @@ export {
     getClientContextTokenName,
     getInterceptorsTokenName,
     getModelTypeName,
+    getModelTypeNames,
     assertDistinctMemberNames,
     deriveLocalName,
     getOperationMethodName,
