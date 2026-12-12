@@ -95,8 +95,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/src/lib/generators/service/request-params.generator.ts": {
-    "mtime": 1796490698.0194104,
-    "ast_hash": "cb07fc397cd102c6ffa0d34a28ac5f23",
+    "mtime": 1797106397.9158678,
+    "ast_hash": "393017c8addb5ffca63ccc0f5f35a650",
     "semantic_hash": ""
   },
   "packages/ng-openapi/src/lib/generators/service/service-index.generator.ts": {
@@ -135,8 +135,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/src/lib/generators/service/service.generator.ts": {
-    "mtime": 1796500201.5242805,
-    "ast_hash": "67c0381a874bdf20d18b18656028ffe3",
+    "mtime": 1797106397.913339,
+    "ast_hash": "d750339800d5a185bd3c562276d013c4",
     "semantic_hash": ""
   },
   "packages/ng-openapi/src/lib/generators/type/index.ts": {
@@ -250,8 +250,8 @@
     "semantic_hash": "31d5de8637a81564582bd255e7a8354f"
   },
   "packages/plugins/http-resource/src/lib/http-resource.generator.ts": {
-    "mtime": 1796490689.9432178,
-    "ast_hash": "bc3a798b07ab87c73346c95699c60b44",
+    "mtime": 1797107959.8988702,
+    "ast_hash": "3a32f2ac3cb3cc0504f082a4ab7f8943",
     "semantic_hash": ""
   },
   "packages/plugins/http-resource/src/lib/index.ts": {
@@ -390,8 +390,8 @@
     "semantic_hash": ""
   },
   "packages/shared/src/index.ts": {
-    "mtime": 1796500193.213966,
-    "ast_hash": "655473f01514635a765c5831dd846ed4",
+    "mtime": 1797106376.9532764,
+    "ast_hash": "3df2eae9caa900a86267ef85f532d800",
     "semantic_hash": ""
   },
   "packages/shared/src/types/config.types.ts": {
@@ -495,8 +495,8 @@
     "semantic_hash": ""
   },
   "packages/testing/src/compile-check-suite.ts": {
-    "mtime": 1796490771.1571805,
-    "ast_hash": "4da2bf6a1584c0a654924b3ecbdee1e5",
+    "mtime": 1797106462.0595887,
+    "ast_hash": "890edb5753d78cd51217538880221549",
     "semantic_hash": ""
   },
   "packages/testing/src/index.ts": {
@@ -1195,8 +1195,8 @@
     "semantic_hash": ""
   },
   "packages/shared/src/emit/index.ts": {
-    "mtime": 1796500193.2129624,
-    "ast_hash": "ba6173ac4b6d35b692548a799dc11fb1",
+    "mtime": 1797106376.9532764,
+    "ast_hash": "61992618e19a57ac3f351fe5bdafd9a8",
     "semantic_hash": ""
   },
   "packages/shared/src/emit/query-params.emit.ts": {
@@ -1255,8 +1255,8 @@
     "semantic_hash": ""
   },
   "ARCHITECTURE.md": {
-    "mtime": 1796500370.8378696,
-    "ast_hash": "dc17f5f792a2ffb24539e37f7080c37f",
+    "mtime": 1797106831.323833,
+    "ast_hash": "4b7a89c02da933617dcb96f76d3894d0",
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/perf-benchmark.test.ts": {
@@ -1365,8 +1365,8 @@
     "semantic_hash": ""
   },
   "docs/api/configuration/options/naming.md": {
-    "mtime": 1796490956.9649136,
-    "ast_hash": "9edd7195277dddf9efddc005edf4a832",
+    "mtime": 1797106831.5846272,
+    "ast_hash": "e126aa8e695274ebb6b96c0e09a67c90",
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/__golden__/edge-cases/naming/_manifest.txt": {
@@ -2285,28 +2285,33 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/global-named-models.test.ts": {
-    "mtime": 1796500251.2690322,
-    "ast_hash": "43323f6c006ee3e6bd0bc041d281729a",
+    "mtime": 1797106744.947579,
+    "ast_hash": "b7668f66a3222a6eb6a64d9ddf84f1f7",
     "semantic_hash": ""
   },
   "packages/plugins/http-resource/tests/global-named-models.test.ts": {
-    "mtime": 1796490819.9504702,
-    "ast_hash": "27f71a0a00149883a1132e0b09066d08",
+    "mtime": 1797106897.0609322,
+    "ast_hash": "b5c36704cbe273bdd374141b11618cac",
     "semantic_hash": ""
   },
   "packages/shared/src/emit/model-imports.emit.ts": {
-    "mtime": 1796490932.4548204,
-    "ast_hash": "01274973822776e1c75adb4cfe49bbd2",
+    "mtime": 1797108146.1714065,
+    "ast_hash": "dacb8862ebda473124a9b168c2430f43",
     "semantic_hash": ""
   },
   "packages/shared/tests/model-imports.emit.test.ts": {
-    "mtime": 1796490740.3027716,
-    "ast_hash": "38c1e467250a5fc9242ae9cfdb603dc1",
+    "mtime": 1797106897.1518812,
+    "ast_hash": "937c56181f1ce6209d484db9acfc5fad",
     "semantic_hash": ""
   },
   "packages/testing/src/model-bindings.ts": {
-    "mtime": 1796490819.9494448,
-    "ast_hash": "b62561f514fc92a30c97ed233fcea593",
+    "mtime": 1797107684.7595012,
+    "ast_hash": "bc56ca179f0941a605c35a887f42436c",
+    "semantic_hash": ""
+  },
+  "packages/testing/tests/model-bindings.test.ts": {
+    "mtime": 1797106572.2619638,
+    "ast_hash": "d5c53b84f28c3c24d8c6737207f2bf35",
     "semantic_hash": ""
   }
 }
