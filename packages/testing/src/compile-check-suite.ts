@@ -2,7 +2,9 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, it } from "vitest";
 import { generateFromConfig, GeneratorConfig } from "ng-openapi";
+import { collidingNames } from "@ng-openapi/shared";
 import { expectGeneratedCodeCompiles } from "./compile-generated";
+import { expectModelReferencesBound } from "./model-bindings";
 
 const SPEC_SOURCES = [
     { label: "OpenAPI 2.0", envVar: "OPENAPI_SPEC_V2_URL" },
@@ -41,9 +43,13 @@ export function registerCompileCheckSuite(suiteName: string, buildConfig: Config
                     const outputDir = mkdtempSync(join(tmpRoot, "out-"));
                     tempDirs.push(outputDir);
 
-                    await generateFromConfig(buildConfig(specUrl as string, outputDir));
+                    const { warnings } = await generateFromConfig(buildConfig(specUrl as string, outputDir));
 
                     expectGeneratedCodeCompiles(outputDir, `${label} code`);
+                    // Compiling does not show that a model is bound to the right
+                    // thing: one named like a global compiles against the global.
+                    // A name the run warned about is bound elsewhere on purpose.
+                    expectModelReferencesBound(outputDir, { except: collidingNames(warnings) });
                 },
                 120_000,
             );

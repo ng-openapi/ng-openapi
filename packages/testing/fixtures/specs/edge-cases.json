@@ -173,6 +173,89 @@
                     }
                 }
             }
+        },
+        "/documents": {
+            "get": {
+                "tags": ["documents"],
+                "operationId": "listDocuments",
+                "description": "Models named like a TypeScript global: as array items and as a query parameter",
+                "parameters": [
+                    {
+                        "name": "location",
+                        "in": "query",
+                        "schema": { "$ref": "#/components/schemas/Location" }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": { "$ref": "#/components/schemas/Document" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/documents/{documentId}": {
+            "put": {
+                "tags": ["documents"],
+                "operationId": "replaceDocument",
+                "parameters": [
+                    {
+                        "name": "documentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": { "type": "string" }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/Document" }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "as a request body and as a response",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Document" }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/documents/{documentId}/last-error": {
+            "get": {
+                "tags": ["documents"],
+                "operationId": "getDocumentLastError",
+                "parameters": [
+                    {
+                        "name": "documentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": { "type": "string" }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "a global of the language rather than of the DOM",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -266,6 +349,29 @@
             },
             "Untyped": {
                 "description": "A schema with no type information at all"
+            },
+            "Document": {
+                "type": "object",
+                "description": "Named like the DOM's Document",
+                "required": ["id"],
+                "properties": {
+                    "id": { "type": "string" },
+                    "title": { "type": "string" },
+                    "location": { "$ref": "#/components/schemas/Location" }
+                }
+            },
+            "Location": {
+                "type": "string",
+                "description": "Named like the DOM's Location",
+                "enum": ["archive", "inbox"]
+            },
+            "Error": {
+                "type": "object",
+                "description": "Named like the built-in Error",
+                "properties": {
+                    "code": { "type": "integer" },
+                    "message": { "type": "string" }
+                }
             }
         }
     }
