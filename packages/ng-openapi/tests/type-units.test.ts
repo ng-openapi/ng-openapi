@@ -213,8 +213,20 @@ describe("EnumBuilder", () => {
         expect(alias).toMatchObject({ kind: StructureKind.TypeAlias, type: "'In' | null" });
     });
 
-    it("returns no statements for an enum of only null", () => {
-        expect(new EnumBuilder(baseConfig).build("Nil", { enum: [null] } as unknown as SwaggerDefinition)).toEqual([]);
+    it("casts union members to NonNullable when the type admits null", () => {
+        const [, constant] = new EnumBuilder(unionConfig).build("Direction", {
+            enum: ["In", null],
+        } as unknown as SwaggerDefinition);
+        expect(JSON.stringify(constant)).toContain("'In' as NonNullable<Direction>");
+    });
+
+    it.each([
+        ["enum", baseConfig],
+        ["union", unionConfig],
+    ])("emits the type null for an enum of only null in %s style", (_style, config) => {
+        expect(new EnumBuilder(config).build("Nil", { enum: [null] } as unknown as SwaggerDefinition)).toEqual([
+            { kind: StructureKind.TypeAlias, name: "Nil", type: "null", isExported: true },
+        ]);
     });
 
     it("keeps mixed string/number enums all-strings in enum style", () => {

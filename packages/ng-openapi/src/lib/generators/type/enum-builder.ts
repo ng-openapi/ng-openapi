@@ -36,9 +36,10 @@ export class EnumBuilder {
         if (!allValues?.length) return [];
         // OpenAPI 3.1 allows `null` in an enum. It has no member name, so it
         // is left out of the members; the union style keeps it in the type.
+        // An enum of only `null` is the type `null`, in either style.
         const hasNull = allValues.some((value) => value === null);
         const values = allValues.filter((value): value is EnumValue => value !== null);
-        if (!values.length) return [];
+        if (!values.length) return [{ kind: StructureKind.TypeAlias, name, type: "null", isExported: true }];
         const names = definition.enumMemberNames ?? values.map((value) => toEnumKey(value));
         // With generateEnumBasedOnDescription the description is a JSON
         // payload of member names, not prose worth a doc comment.
@@ -84,7 +85,10 @@ export class EnumBuilder {
         const literals = values.map((value) =>
             typeof value === "string" ? `'${escapeString(value)}'` : isNaN(value) ? `'${value}'` : `${value}`,
         );
-        const objectProperties = literals.map((literal, index) => `${names[index]}: ${literal} as ${name}`);
+        // `NonNullable` keeps the members assignable to their literal types
+        // when the alias also admits `null`.
+        const memberType = hasNull ? `NonNullable<${name}>` : name;
+        const objectProperties = literals.map((literal, index) => `${names[index]}: ${literal} as ${memberType}`);
 
         return [
             {
