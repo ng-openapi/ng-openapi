@@ -44,7 +44,7 @@ const NULL_ENUM_SPEC = {
     },
 };
 
-async function generate(options: Record<string, unknown>) {
+async function generate(options: { enumStyle: "enum" | "union"; modelFileStructure: "single" | "per-type" }) {
     const output = outputDirs.create("null-enum-");
     writeFileSync(join(output, "spec.json"), JSON.stringify(NULL_ENUM_SPEC));
     await generateFromConfig({
