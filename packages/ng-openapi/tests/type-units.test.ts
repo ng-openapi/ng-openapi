@@ -193,6 +193,42 @@ describe("EnumBuilder", () => {
         expect(constant).toMatchObject({ kind: StructureKind.VariableStatement });
     });
 
+    it("skips null enum values instead of throwing (OpenAPI 3.1)", () => {
+        const [statement] = new EnumBuilder(baseConfig).build("Direction", {
+            enum: ["In", "Out", null],
+        } as unknown as SwaggerDefinition);
+        expect(statement).toMatchObject({
+            kind: StructureKind.Enum,
+            members: [
+                { name: "In", value: "In" },
+                { name: "Out", value: "Out" },
+            ],
+        });
+    });
+
+    it("keeps null in the union type in union style", () => {
+        const [alias] = new EnumBuilder(unionConfig).build("Direction", {
+            enum: ["In", null],
+        } as unknown as SwaggerDefinition);
+        expect(alias).toMatchObject({ kind: StructureKind.TypeAlias, type: "'In' | null" });
+    });
+
+    it("casts union members to NonNullable when the type admits null", () => {
+        const [, constant] = new EnumBuilder(unionConfig).build("Direction", {
+            enum: ["In", null],
+        } as unknown as SwaggerDefinition);
+        expect(JSON.stringify(constant)).toContain("'In' as NonNullable<Direction>");
+    });
+
+    it.each([
+        ["enum", baseConfig],
+        ["union", unionConfig],
+    ])("emits the type null for an enum of only null in %s style", (_style, config) => {
+        expect(new EnumBuilder(config).build("Nil", { enum: [null] } as unknown as SwaggerDefinition)).toEqual([
+            { kind: StructureKind.TypeAlias, name: "Nil", type: "null", isExported: true },
+        ]);
+    });
+
     it("keeps mixed string/number enums all-strings in enum style", () => {
         const [statement] = new EnumBuilder(baseConfig).build("Mixed", {
             enum: ["a", 1],
