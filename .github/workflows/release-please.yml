@@ -76,3 +76,48 @@ jobs:
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   GH_REPO: ${{ github.repository }}
+
+    # release-please reads the merged release PR body as HTML. Tag-like text in
+    # the release notes (`<Operation>Params`, `Observable<Item>`) is an unclosed
+    # element to that parser, so only the first package in the PR gets a tag and
+    # a GitHub release. The others are skipped and the run still succeeds
+    # (googleapis/release-please#2952). A skipped package keeps its bumped
+    # version in the manifest but is not published, and the next release PR
+    # releases the same changes again under a higher version.
+    #
+    # This job fails the run when a manifest version has no tag. It is its own
+    # job so that the packages that were tagged are still published.
+    #
+    # To recover, tag the release commit by hand, then close the release PR that
+    # release-please opened for the same changes:
+    #   git tag <component>-v<version> <release commit>
+    #   git push origin <component>-v<version>
+    # A tag pushed with a maintainer's credentials starts publish.yml through
+    # its tag trigger, so do not dispatch publish.yml as well.
+    verify-release-tags:
+        name: Verify manifest versions are tagged
+        needs: release-please
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Check every manifest version has a tag
+              run: |
+                  # Tag format follows release-please-config.json:
+                  # include-component-in-tag, separator "-", include-v-in-tag.
+                  packages=$(jq -r '.packages | to_entries[] | [.key, .value.component] | @tsv' release-please-config.json)
+                  tags=$(git ls-remote --tags origin | cut -f2)
+                  missing=0
+                  while IFS=$'\t' read -r path component; do
+                    version=$(jq -r --arg path "$path" '.[$path]' .release-please-manifest.json)
+                    tag="${component}-v${version}"
+                    if grep -Fxq "refs/tags/${tag}" <<< "$tags"; then
+                      echo "✅ ${path}: ${tag}"
+                    else
+                      echo "::error title=Untagged release::${path} is at ${version} in .release-please-manifest.json but tag ${tag} does not exist. release-please bumped it without tagging it, so it was not published and the next release PR will release it again. See the comment on the verify-release-tags job in release-please.yml."
+                      missing=1
+                    fi
+                  done <<< "$packages"
+                  exit "$missing"
