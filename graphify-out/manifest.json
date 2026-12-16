@@ -10,8 +10,8 @@
     "semantic_hash": ""
   },
   ".release-please-manifest.json": {
-    "mtime": 1795302818.579092,
-    "ast_hash": "a15bde8bedfc98cb52393e5c78ba095a",
+    "mtime": 1797288161.0794683,
+    "ast_hash": "d97c282d408149cbb02fa0cea7bc6729",
     "semantic_hash": ""
   },
   ".vscode/extensions.json": {
@@ -55,8 +55,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/package.json": {
-    "mtime": 1795302818.5964708,
-    "ast_hash": "18c102f853b54839bbd287b0632d1aae",
+    "mtime": 1797288161.0814679,
+    "ast_hash": "0aa2daa36eec6a2050997a7913b227a0",
     "semantic_hash": ""
   },
   "packages/ng-openapi/project.json": {
@@ -210,8 +210,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/http-resource/package.json": {
-    "mtime": 1795302818.5994666,
-    "ast_hash": "d00b5e58a3f49bca8d0cb91dac6583b0",
+    "mtime": 1797288161.0844674,
+    "ast_hash": "99597c9484f490d9dcbb2f0b14ea0012",
     "semantic_hash": ""
   },
   "packages/plugins/http-resource/project.json": {
@@ -285,8 +285,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/package.json": {
-    "mtime": 1795302818.6062567,
-    "ast_hash": "b498a76e0c6f53abcefebe7074f5191e",
+    "mtime": 1797288161.0874686,
+    "ast_hash": "2cfdd8c810677a0168e218d879174701",
     "semantic_hash": ""
   },
   "packages/plugins/zod/project.json": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/release-please.yml": {
-    "mtime": 1793280179.8626456,
-    "ast_hash": "41512f31d2c89b6478661e8b3999a4a1",
+    "mtime": 1797288225.2502587,
+    "ast_hash": "de4f31df6c97ff759445cdb0f62d89ce",
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
@@ -590,8 +590,8 @@
     "semantic_hash": "202d25829ba7f5dfaabdbb5dee972c66"
   },
   "CLAUDE.md": {
-    "mtime": 1783296715.1245277,
-    "ast_hash": "12fbae4d2c7c30b4557bd6d1f5ba7d19",
+    "mtime": 1797288274.2710104,
+    "ast_hash": "8c5a07fcb49de83c842a16203057b589",
     "semantic_hash": ""
   },
   "CODE_OF_CONDUCT.md": {
@@ -815,8 +815,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/CHANGELOG.md": {
-    "mtime": 1795302818.5944595,
-    "ast_hash": "fb822fb9fd8a9f915f724367f5b126d0",
+    "mtime": 1797288161.0804672,
+    "ast_hash": "41b7b7cfd61636d53f514edce5f0bac4",
     "semantic_hash": ""
   },
   "packages/ng-openapi/README.md": {
@@ -825,8 +825,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/http-resource/CHANGELOG.md": {
-    "mtime": 1795302818.5984707,
-    "ast_hash": "fe56c094019eaec7082165880ae64a19",
+    "mtime": 1797288161.0834677,
+    "ast_hash": "3840059f87416b03d804beab7e54e73c",
     "semantic_hash": ""
   },
   "packages/plugins/http-resource/README.md": {
@@ -835,8 +835,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/CHANGELOG.md": {
-    "mtime": 1795302818.6034977,
-    "ast_hash": "421e1a0b0e8d042e9f9199f825dbd03e",
+    "mtime": 1797288161.0854747,
+    "ast_hash": "e3de38f502fd59eb89125eca05c53868",
     "semantic_hash": ""
   },
   "packages/plugins/zod/README.md": {
@@ -1160,8 +1160,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/src/lib/generators/type/enum-builder.ts": {
-    "mtime": 1794985907.9604042,
-    "ast_hash": "d45510a3b435a22de3d989553c806518",
+    "mtime": 1797282931.5304377,
+    "ast_hash": "9876e7bde8a0c5406af3e60b69f052d4",
     "semantic_hash": ""
   },
   "packages/ng-openapi/src/lib/generators/type/interface-builder.ts": {
@@ -1185,8 +1185,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/type-units.test.ts": {
-    "mtime": 1794985907.9868915,
-    "ast_hash": "4517c8dfe20f6b998e0d798351aceb99",
+    "mtime": 1797282931.532438,
+    "ast_hash": "5bae6449cf0d158cb0e9b35c8e836a48",
     "semantic_hash": ""
   },
   "packages/shared/src/emit/headers.emit.ts": {
@@ -2312,6 +2312,16 @@
   "packages/testing/tests/model-bindings.test.ts": {
     "mtime": 1797106572.2619638,
     "ast_hash": "d5c53b84f28c3c24d8c6737207f2bf35",
+    "semantic_hash": ""
+  },
+  "packages/ng-openapi/tests/null-enum.test.ts": {
+    "mtime": 1797282931.5314379,
+    "ast_hash": "571b8ea0ff5169876ab4259bceaa2e18",
+    "semantic_hash": ""
+  },
+  ".playwright-mcp/page-2026-12-12T21-13-13-027Z.yml": {
+    "mtime": 1797109993.0348158,
+    "ast_hash": "ec16456ecf145ffa4463c87b876d35a9",
     "semantic_hash": ""
   }
 }

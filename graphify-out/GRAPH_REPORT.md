@@ -1,16 +1,16 @@
-# Graph Report - ng-openapi  (2026-12-12)
+# Graph Report - ng-openapi  (2026-12-14)
 
 ## Corpus Check
-- 317 files · ~202,112 words
+- 318 files · ~211,060 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2273 nodes · 4234 edges · 206 communities (159 shown, 47 thin omitted)
+- 2299 nodes · 4265 edges · 216 communities (167 shown, 49 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 62 edges (avg confidence: 0.72)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4d650cea`
+- Built from commit: `806029b2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -99,6 +99,7 @@
 - [[_COMMUNITY_getTypeScriptType|getTypeScriptType]]
 - [[_COMMUNITY_Development Workflow|Development Workflow]]
 - [[_COMMUNITY_index.ts|index.ts]]
+- [[_COMMUNITY_errors.test.ts|errors.test.ts]]
 - [[_COMMUNITY_guides|guides.md]]
 - [[_COMMUNITY_HttpResourceMethodBodyGenerator|HttpResourceMethodBodyGenerator]]
 - [[_COMMUNITY_ServiceMethodParamsGenerator|ServiceMethodParamsGenerator]]
@@ -195,24 +196,34 @@
 - [[_COMMUNITY_errors.test.ts|errors.test.ts]]
 - [[_COMMUNITY_request-body-methods.test.ts|request-body-methods.test.ts]]
 - [[_COMMUNITY_method-names.ts|method-names.ts]]
+- [[_COMMUNITY_operation.model.ts|operation.model.ts]]
 - [[_COMMUNITY_`validateInput`|`validateInput`]]
+- [[_COMMUNITY_inline-nested-refs.test.ts|inline-nested-refs.test.ts]]
+- [[_COMMUNITY_ServiceMethodOverloadsGenerator|ServiceMethodOverloadsGenerator]]
 - [[_COMMUNITY_peerDependenciesMeta|peerDependenciesMeta]]
+- [[_COMMUNITY_generation-result.test.ts|generation-result.test.ts]]
 - [[_COMMUNITY_zod-schema.generator.ts|zod-schema.generator.ts]]
 - [[_COMMUNITY_`validation`|`validation`]]
 - [[_COMMUNITY_`validateInput`|`validateInput`]]
+- [[_COMMUNITY_no-import-cycles.test.ts|no-import-cycles.test.ts]]
 - [[_COMMUNITY_Schema Validation|Schema Validation]]
 - [[_COMMUNITY_HttpStreamGenerator|HttpStreamGenerator]]
+- [[_COMMUNITY_`enumNameExtensions`|`enumNameExtensions`]]
 - [[_COMMUNITY_`naming`|`naming`]]
+- [[_COMMUNITY_`customizeMethodName`|`customizeMethodName`]]
 - [[_COMMUNITY_`serviceDecorator`|`serviceDecorator`]]
+- [[_COMMUNITY_`responseTypeMapping`|`responseTypeMapping`]]
 - [[_COMMUNITY_HttpParamsBuilderGenerator|HttpParamsBuilderGenerator]]
 - [[_COMMUNITY_funding|funding]]
 - [[_COMMUNITY_publishConfig|publishConfig]]
 - [[_COMMUNITY_scripts|scripts]]
+- [[_COMMUNITY_perf-benchmark.test.ts|perf-benchmark.test.ts]]
+- [[_COMMUNITY_`options`|`options`]]
 - [[_COMMUNITY_`HttpResourcePlugin`|`HttpResourcePlugin`]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `NormalizedOperation` - 79 edges
-2. `generateFromConfig()` - 64 edges
+2. `generateFromConfig()` - 66 edges
 3. `SwaggerDefinition` - 55 edges
 4. `GeneratorConfig` - 47 edges
 5. `scripts` - 35 edges
@@ -228,11 +239,11 @@
 - `resolveResponses()` --indirect_call--> `response()`  [INFERRED]
   packages/shared/src/utils/functions/extract-paths.ts → packages/ng-openapi/tests/http-stream.test.ts
 - `generate()` --calls--> `generateFromConfig()`  [EXTRACTED]
+  packages/ng-openapi/tests/null-enum.test.ts → packages/ng-openapi/src/lib/core/generator.ts
+- `generate()` --calls--> `generateFromConfig()`  [EXTRACTED]
   packages/plugins/http-resource/tests/global-named-models.test.ts → packages/ng-openapi/src/lib/core/generator.ts
 - `registerCompileCheckSuite()` --calls--> `buildConfig()`  [INFERRED]
   packages/testing/src/compile-check-suite.ts → packages/ng-openapi/tests/generation-result.test.ts
-- `assertDistinctMemberNames()` --indirect_call--> `describeOperation()`  [INFERRED]
-  packages/shared/src/utils/functions/distinct-member-names.ts → packages/shared/src/errors.ts
 
 ## Import Cycles
 - None detected.
@@ -241,19 +252,19 @@
 - **NPM Release Pipeline** — _github_workflows_release_please_release_please_workflow, _github_workflows_publish_publish_workflow, _github_workflows_release_pr_prerelease_workflow [EXTRACTED 0.90]
 - **Monorepo Published Packages** — pkg_ng_openapi, pkg_http_resource, pkg_zod, pkg_shared [EXTRACTED 0.85]
 
-## Communities (206 total, 47 thin omitted)
+## Communities (216 total, 49 thin omitted)
 
 ### Community 0 - "Core Generation Pipeline"
 Cohesion: 0.14
-Nodes (11): ServiceIndexGenerator, HttpResourceIndexGenerator, ZodIndexGenerator, NameDecoration, decorate(), getModelTypeName(), getModelTypeNames(), getResourceClassName() (+3 more)
+Nodes (8): ServiceIndexGenerator, CORE_BARREL_DIRS, MainIndexGenerator, HttpResourceIndexGenerator, ZodIndexGenerator, NameDecoration, listGeneratedBarrelDirs(), listGeneratedFileNames()
 
 ### Community 1 - "Service Method Generators"
 Cohesion: 0.12
 Nodes (17): File by File, Generated Output, `index.ts`, `models/index.ts`, `models/request-params.ts`, `package.json`, `ng-package.json`, `tsconfig.json`, `README.md`, `.gitignore`, `providers.ts`, Regeneration Notes (+9 more)
 
 ### Community 2 - "Method Body Generation"
-Cohesion: 0.15
-Nodes (12): HttpResourceGenerator, outputDirs, outputDirs, tempDirs, tmpRoot, generate(), outputDirs, outputDirs (+4 more)
+Cohesion: 0.14
+Nodes (25): MediaTypeObject, Parameter, RequestBody, SwaggerResponse, ComponentLocation, ComponentResolution, ComponentResolvers, createComponentResolver() (+17 more)
 
 ### Community 3 - "Package Manifests & Exports"
 Cohesion: 0.15
@@ -262,10 +273,6 @@ Nodes (12): bugs, url, description, files, homepage, keywords, license, main (+4
 ### Community 4 - "Zod Schema Generation"
 Cohesion: 0.05
 Nodes (30): EnumBuilder, EnumValue, toEnumKey(), InterfaceBuilder, ModelFileRegistry, sanitizeFileBaseName(), buildSdkTypes(), TypeGenerator (+22 more)
-
-### Community 5 - "Documentation & Guides"
-Cohesion: 0.27
-Nodes (6): ServiceGenerator, emitDateReviver(), NormalizedOperation, assertDistinctMemberNames(), ClassMembers, op()
 
 ### Community 6 - "Type Resolution & Params"
 Cohesion: 0.15
@@ -340,8 +347,8 @@ Cohesion: 0.04
 Nodes (45): optional, optional, author, email, name, url, bugs, url (+37 more)
 
 ### Community 24 - "Date Transformation"
-Cohesion: 0.10
-Nodes (20): generateFromConfig(), generate(), outputDirs, generate(), outputDirs, FIXTURE, generateAndBuild(), generate() (+12 more)
+Cohesion: 0.09
+Nodes (22): generate(), outputDirs, generate(), outputDirs, generate(), outputDirs, outputDirs, warningsAboutService() (+14 more)
 
 ### Community 25 - "Plugins Changelog"
 Cohesion: 0.32
@@ -408,8 +415,8 @@ Cohesion: 0.40
 Nodes (5): optional, optional, peerDependenciesMeta, @angular/common, @angular/core
 
 ### Community 42 - "Angular Peer Deps"
-Cohesion: 0.20
-Nodes (10): cache, inputs, targetDefaults, lint, test, typecheck, cache, inputs (+2 more)
+Cohesion: 0.14
+Nodes (14): cache, dependsOn, inputs, cache, inputs, targetDefaults, build, lint (+6 more)
 
 ### Community 43 - "Brand Identity & Logo"
 Cohesion: 0.67
@@ -432,7 +439,7 @@ Cohesion: 0.17
 Nodes (12): [Client Name](configuration/client-name.md), [Compiler Options](configuration/compiler-options.md), Configuration, Configuration Properties, [Input](configuration/input.md), [Options](configuration/options.md), [Output](configuration/output.md), [Package](configuration/package.md) (+4 more)
 
 ### Community 48 - "Export Map"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (15): Automatic Date Transformation, Configuration, Configuration, Custom Date Regex, Date Handling, Date Transformer Interceptor, Disable Transformation, Generated Models (+7 more)
 
 ### Community 49 - "Repository Metadata"
@@ -440,8 +447,8 @@ Cohesion: 0.10
 Nodes (19): Advanced Provider Options, Angular Integration, CLI Usage, Command Line Options, Configuration Options, Contributing, 🚀 Easy Setup (Recommended), File Download Example (+11 more)
 
 ### Community 50 - "Enum Generation Options"
-Cohesion: 0.07
-Nodes (22): `customHeaders`, Usage, `customizeMethodName`, Notes, Return a valid identifier, Usage, `emitAcceptHeader`, Usage (+14 more)
+Cohesion: 0.33
+Nodes (4): `customHeaders`, Usage, `emitAcceptHeader`, Usage
 
 ### Community 51 - "generator.ts"
 Cohesion: 0.10
@@ -467,6 +474,10 @@ Nodes (3): publishConfig, access, registry
 Cohesion: 0.67
 Nodes (3): scripts, build, prepublishOnly
 
+### Community 57 - "isUrl"
+Cohesion: 0.27
+Nodes (4): HttpResourceMethodGenerator, HttpResourceMethodBodyGenerator, QueryStringEmit, NormalizedOperation
+
 ### Community 58 - "Funding Metadata"
 Cohesion: 0.14
 Nodes (14): Best Practices, Client Isolation, Directory Organization, Environment Configuration, Generated Structure, Generating Multiple Clients, Independent Interceptors, Multiple Clients (+6 more)
@@ -476,8 +487,8 @@ Cohesion: 0.20
 Nodes (6): generate(), GLOBAL_NAMED_SPEC, idParameter, info, outputDirs, writeSpec()
 
 ### Community 60 - "Publish Scripts"
-Cohesion: 0.21
-Nodes (7): SpecLoadError, Deep, Deeper, Forged, Tighter, TighterSpecLoadError, Unrelated
+Cohesion: 0.25
+Nodes (6): SpecLoadError, Deep, Deeper, Tighter, TighterSpecLoadError, Unrelated
 
 ### Community 62 - "Config/Metadata Fragment"
 Cohesion: 0.14
@@ -496,16 +507,16 @@ Cohesion: 0.25
 Nodes (8): Angular Integration, Basic Setup, Configure Providers, Disable Date Transformation, Environment Configuration, Inject Services, Manual Configuration, Resources
 
 ### Community 67 - "custom-headers.md"
-Cohesion: 0.08
-Nodes (14): specVersionOf(), SwaggerParser, SwaggerSpec, spec, composedSchemas, LooseOperation, operation(), policyEntrySchemas (+6 more)
+Cohesion: 0.12
+Nodes (8): specVersionOf(), SwaggerParser, EnumNamingOptions, SwaggerSpec, config, tempDir, v2Spec, v3Spec
 
 ### Community 68 - "Config/Metadata Fragment"
-Cohesion: 0.28
-Nodes (11): bareBuiltInTypeReferences(), expectModelReferencesBound(), loadGeneratedOutput(), modelImporters(), typeReferences(), unboundModelReferences(), dirs, emptyOutput() (+3 more)
+Cohesion: 0.18
+Nodes (14): ConfigBuilder, registerCompileCheckSuite(), SPEC_SOURCES, bareBuiltInTypeReferences(), expectModelReferencesBound(), loadGeneratedOutput(), modelImporters(), typeReferences() (+6 more)
 
 ### Community 69 - "Config/Metadata Fragment"
-Cohesion: 0.25
-Nodes (8): 1. Configure, 2. Generate and build, 3. Publish, 4. Consume, In CI, Overview, Publishing as an npm Package, What is not generated
+Cohesion: 0.15
+Nodes (11): 1. Configure, 2. Generate and build, 3. Publish, 4. Consume, In CI, Overview, Publishing as an npm Package, What is not generated (+3 more)
 
 ### Community 71 - "Config/Metadata Fragment"
 Cohesion: 0.29
@@ -540,52 +551,56 @@ Cohesion: 0.20
 Nodes (9): 1. Configure Plugin, 2. Generate Schemas, 3. Setup Providers, 4. Use Generated Schemas, Documentation, Generated Structure, Installation, Quick Start (+1 more)
 
 ### Community 84 - "`naming`"
-Cohesion: 0.32
-Nodes (3): CORE_BARREL_DIRS, MainIndexGenerator, listGeneratedBarrelDirs()
+Cohesion: 0.20
+Nodes (14): decorate(), getModelTypeName(), getModelTypeNames(), getResourceClassName(), getServiceClassName(), hasDuplicateFunctionNames(), getResponseInfoFromResponse(), getResponseType() (+6 more)
 
 ### Community 85 - "author"
-Cohesion: 0.23
-Nodes (11): HttpResourceMethodBodyGenerator, ResourceBody, emitMultipartFormData(), emitUrlEncodedFormBody(), FieldRead, FormBodyEmitOptions, readField(), emitSignalAwareQueryParams() (+3 more)
+Cohesion: 0.16
+Nodes (17): sent(), sent(), ResourceBody, emitMultipartFormData(), emitUrlEncodedFormBody(), FieldRead, FormBodyEmitOptions, readField() (+9 more)
 
 ### Community 86 - "Contributor Covenant Code of Conduct"
 Cohesion: 0.25
 Nodes (7): Attribution, Contributor Covenant Code of Conduct, Enforcement, Our Pledge, Our Responsibilities, Our Standards, Scope
 
 ### Community 87 - "getTypeScriptType"
-Cohesion: 0.15
-Nodes (11): METHODS_WITH_EXPLICIT_EMPTY_BODY, ServiceMethodBodyGenerator, emitResponseTypeOption(), joinRequestOptionEntries(), DateReviverEmit, emitSequenceParser(), emitSequenceStreamOperator(), getStreamItemType() (+3 more)
+Cohesion: 0.17
+Nodes (12): METHODS_WITH_EXPLICIT_EMPTY_BODY, ServiceMethodBodyGenerator, emitQueryParams(), emitResponseTypeOption(), joinRequestOptionEntries(), DateReviverEmit, emitSequenceParser(), emitSequenceStreamOperator() (+4 more)
 
 ### Community 89 - "index.ts"
-Cohesion: 0.40
-Nodes (8): CliOptions, countWarnings(), createConsoleReporter(), generateFromOptions(), program, runGeneration(), loadConfigFile(), isUrl()
+Cohesion: 0.23
+Nodes (11): CliOptions, countWarnings(), createConsoleReporter(), generateFromOptions(), program, runGeneration(), loadConfigFile(), GenerationPhase (+3 more)
+
+### Community 90 - "errors.test.ts"
+Cohesion: 0.22
+Nodes (3): `generateServices`, Notes, Usage
 
 ### Community 91 - "guides.md"
-Cohesion: 0.10
-Nodes (16): buildConfig(), FIXTURE, NoopPlugin, tempDirs, tmpRoot, ENUM_NAME_EXTENSIONS, ConfigBuilder, FIXTURES_DIR (+8 more)
+Cohesion: 0.14
+Nodes (12): buildConfig(), ENUM_NAME_EXTENSIONS, ConfigBuilder, FIXTURES_DIR, FOCUSED_FIXTURES, GOLDEN_FIXTURES, GoldenFixture, GoldenSuiteOptions (+4 more)
 
 ### Community 92 - "HttpResourceMethodBodyGenerator"
-Cohesion: 0.18
-Nodes (16): RESOURCE_METHODS, groupOperationsByController(), defaultOperationMethodName(), derivedMethodName(), getOperationMethodName(), RESERVED_MEMBER_NAMES, RESERVED_MEMBER_SET, reservedMemberCollision() (+8 more)
+Cohesion: 0.21
+Nodes (15): groupOperationsByController(), defaultOperationMethodName(), derivedMethodName(), getOperationMethodName(), RESERVED_MEMBER_NAMES, RESERVED_MEMBER_SET, reservedMemberCollision(), camelCase() (+7 more)
 
 ### Community 93 - "ServiceMethodParamsGenerator"
-Cohesion: 0.09
-Nodes (6): DateTransformerGenerator, FileDownloadGenerator, HttpParamsBuilderGenerator, HTTP_STREAM_SOURCE, HttpStreamGenerator, ProviderGenerator
+Cohesion: 0.06
+Nodes (22): describeQueryMethodSupport(), detectAngularCoreVersion(), isAngularVersionBelow(), QUERY_METHOD_MIN_ANGULAR, SERVICE_DECORATOR_MIN_ANGULAR, generateFromConfig(), validateInput(), assertScaffoldTargetsWritable() (+14 more)
 
 ### Community 94 - "peerDependenciesMeta"
 Cohesion: 0.11
-Nodes (7): RequestParamsGenerator, ServiceMethodGenerator, ServiceMethodOverloadsGenerator, ServiceMethodParamsGenerator, RequestObjectEntry, ServiceMethodRequestObjectGenerator, modelImportSource
+Nodes (6): RequestParamsGenerator, ServiceMethodGenerator, ServiceMethodParamsGenerator, RequestObjectEntry, ServiceMethodRequestObjectGenerator, MethodGenOptions
 
 ### Community 95 - "index.md"
 Cohesion: 0.17
 Nodes (7): HttpStream, NDJSON, Outcome, outputDirs, read(), Route, routes
 
 ### Community 96 - "swagger-parser.test.ts"
-Cohesion: 0.05
-Nodes (59): assertJsonValue(), NAMING_KEYS, PACKAGE_JSON_OWNED_KEYS, PACKAGE_JSON_STRING_MAPS, RESPONSE_TYPES, UnknownShape, validateGeneratorConfig(), validatePackageConfig() (+51 more)
+Cohesion: 0.15
+Nodes (29): ANNOTATION_ONLY_KEYS, countNodes(), describeKind(), firstNonSchemaSegment(), flushDeferredWarnings(), InlineContext, inlineTarget(), isDeepPointerIntoUnsupportedRoot() (+21 more)
 
 ### Community 97 - "Changelog"
 Cohesion: 0.06
-Nodes (31): [0.2.19](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi@0.2.18...ng-openapi-v0.2.19) (2026-05-16), [0.2.20](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.2.19...ng-openapi-v0.2.20) (2026-06-10), [0.2.21](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.2.20...ng-openapi-v0.2.21) (2026-07-05), [0.2.22](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.2.21...ng-openapi-v0.2.22) (2026-07-05), [0.3.0](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.2.22...ng-openapi-v0.3.0) (2026-07-06), [0.3.1](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.3.0...ng-openapi-v0.3.1) (2026-07-06), [0.3.2](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.3.1...ng-openapi-v0.3.2) (2026-07-27), [0.3.3](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.3.2...ng-openapi-v0.3.3) (2026-08-13) (+23 more)
+Nodes (35): [0.2.19](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi@0.2.18...ng-openapi-v0.2.19) (2026-05-16), [0.2.20](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.2.19...ng-openapi-v0.2.20) (2026-06-10), [0.2.21](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.2.20...ng-openapi-v0.2.21) (2026-07-05), [0.2.22](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.2.21...ng-openapi-v0.2.22) (2026-07-05), [0.3.0](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.2.22...ng-openapi-v0.3.0) (2026-07-06), [0.3.1](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.3.0...ng-openapi-v0.3.1) (2026-07-06), [0.3.2](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.3.1...ng-openapi-v0.3.2) (2026-07-27), [0.3.3](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.3.2...ng-openapi-v0.3.3) (2026-08-13) (+27 more)
 
 ### Community 98 - "getTypeScriptType"
 Cohesion: 0.33
@@ -604,20 +619,20 @@ Cohesion: 0.20
 Nodes (9): `ng-openapi`, peerDependencies, @angular/common, @angular/core, ng-openapi, ts-morph, peerDependencies, ng-openapi (+1 more)
 
 ### Community 102 - "Changelog"
-Cohesion: 0.09
-Nodes (21): 0.0.31 (2026-05-16), [0.0.32](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.0.31...http-resource-v0.0.32) (2026-06-10), [0.1.0](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.0.32...http-resource-v0.1.0) (2026-07-06), [0.1.1](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.1.0...http-resource-v0.1.1) (2026-07-06), [0.1.2](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.1.1...http-resource-v0.1.2) (2026-07-27), [0.1.3](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.1.2...http-resource-v0.1.3) (2026-08-13), [0.2.0](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.1.3...http-resource-v0.2.0) (2026-09-08), [0.3.0](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.2.0...http-resource-v0.3.0) (2026-11-21) (+13 more)
+Cohesion: 0.07
+Nodes (29): 0.0.31 (2026-05-16), [0.0.32](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.0.31...http-resource-v0.0.32) (2026-06-10), [0.1.0](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.0.32...http-resource-v0.1.0) (2026-07-06), [0.1.1](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.1.0...http-resource-v0.1.1) (2026-07-06), [0.1.2](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.1.1...http-resource-v0.1.2) (2026-07-27), [0.1.3](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.1.2...http-resource-v0.1.3) (2026-08-13), [0.2.0](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.1.3...http-resource-v0.2.0) (2026-09-08), [0.3.0](https://github.com/ng-openapi/ng-openapi/compare/http-resource-v0.2.0...http-resource-v0.3.0) (2026-11-21) (+21 more)
 
 ### Community 103 - "Changelog"
-Cohesion: 0.07
-Nodes (26): [0.0.10](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.0.9...zod-v0.0.10) (2026-06-10), 0.0.9 (2026-05-16), [0.1.0](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.0.10...zod-v0.1.0) (2026-07-06), [0.1.1](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.1.0...zod-v0.1.1) (2026-07-06), [0.1.2](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.1.1...zod-v0.1.2) (2026-07-27), [0.1.3](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.1.2...zod-v0.1.3) (2026-08-13), [0.2.0](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.1.3...zod-v0.2.0) (2026-09-08), [0.2.1](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.2.0...zod-v0.2.1) (2026-09-24) (+18 more)
+Cohesion: 0.06
+Nodes (34): [0.0.10](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.0.9...zod-v0.0.10) (2026-06-10), 0.0.9 (2026-05-16), [0.1.0](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.0.10...zod-v0.1.0) (2026-07-06), [0.1.1](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.1.0...zod-v0.1.1) (2026-07-06), [0.1.2](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.1.1...zod-v0.1.2) (2026-07-27), [0.1.3](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.1.2...zod-v0.1.3) (2026-08-13), [0.2.0](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.1.3...zod-v0.2.0) (2026-09-08), [0.2.1](https://github.com/ng-openapi/ng-openapi/compare/zod-v0.2.0...zod-v0.2.1) (2026-09-24) (+26 more)
 
 ### Community 104 - "pull_request_template.md"
 Cohesion: 0.50
 Nodes (3): Checklist, How to verify, Summary
 
 ### Community 105 - "targetDefaults"
-Cohesion: 0.20
-Nodes (8): sent(), sent(), HttpResourceMethodParamsGenerator, ArgumentNames, getBodyArgumentType(), getQueryStringArgumentType(), getTypeScriptType(), param()
+Cohesion: 0.22
+Nodes (5): HttpResourceMethodParamsGenerator, getBodyArgumentType(), getQueryStringArgumentType(), getTypeScriptType(), nullableType()
 
 ### Community 106 - "`validateInput`"
 Cohesion: 0.20
@@ -628,20 +643,24 @@ Cohesion: 0.40
 Nodes (5): Description Format, Example OpenAPI Enum with Description, `generateEnumBasedOnDescription`, Notes, Usage
 
 ### Community 108 - "peerDependenciesMeta"
-Cohesion: 0.10
-Nodes (16): dirs, tmpRoot, captureOperation(), ConfigLoadError, ConfigValidationError, DuplicateGeneratedNameError, ERROR_LINEAGE, ErrorClass (+8 more)
+Cohesion: 0.15
+Nodes (8): dirs, tmpRoot, ConfigLoadError, ConfigValidationError, ERROR_LINEAGE, inheritedLineage(), NgOpenApiError, Forged
 
 ### Community 109 - "BaseInterceptorGenerator"
 Cohesion: 0.29
 Nodes (6): compilerOptions, noEmit, outDir, types, extends, include
 
 ### Community 110 - "`input`"
-Cohesion: 0.50
-Nodes (3): `clientName`, Notes, Usage
+Cohesion: 0.24
+Nodes (17): BoundBody, CONTENT_TYPES, getRequestBodyType(), bodyMediaFamily, familyOfDescribedBody(), inferResponseTypeFromContentType(), isJsonMediaType(), isMediaTypeRange() (+9 more)
 
 ### Community 111 - "`useSingleRequestParameter`"
-Cohesion: 0.05
-Nodes (84): ALWAYS_BOUND, BoundBody, describesServerSentEvent(), determineResponseInfo(), dropUnsendableRequestBody(), formContentKey(), infoText(), METHODS_WITHOUT_BODY (+76 more)
+Cohesion: 0.15
+Nodes (28): ALWAYS_BOUND, describesServerSentEvent(), determineResponseInfo(), dropUnsendableRequestBody(), formContentKey(), infoText(), METHODS_WITHOUT_BODY, nameEnumMembers() (+20 more)
+
+### Community 112 - "CLAUDE.md"
+Cohesion: 0.50
+Nodes (3): Architecture, Commit messages and PR descriptions, graphify
 
 ### Community 113 - "validation.md"
 Cohesion: 0.29
@@ -668,28 +687,28 @@ Cohesion: 0.25
 Nodes (7): Commands, Documentation, HyperFrames Composition Project, Key Rules, Linting — ALWAYS RUN AFTER CHANGES, Project Structure, Skills — USE THESE FIRST
 
 ### Community 163 - "HttpParamsBuilderGenerator"
-Cohesion: 0.21
-Nodes (8): detectFormat(), parseSpecContent(), fetchUrlContent(), loadSpecContent(), SpecParseError, tempDir, config, tempDir
+Cohesion: 0.23
+Nodes (8): detectFormat(), parseSpecContent(), fetchUrlContent(), loadSpecContent(), ErrorClass, FALLBACK_LINEAGE, SpecParseError, tempDir
 
 ### Community 164 - "Plugin Authoring"
 Cohesion: 0.18
-Nodes (21): BodyContentTypeFacts, defaultContentType(), DefaultHeadersMergeOptions, emitDefaultHeaderGuards(), emitDefaultHeadersMerge(), emitHeaders(), HeadersEmitOptions, emitObjectKey() (+13 more)
+Nodes (18): SERVICE_GENERATOR_HEADER_COMMENT(), BodyContentTypeFacts, defaultContentType(), DefaultHeadersMergeOptions, emitDefaultHeaderGuards(), emitDefaultHeadersMerge(), emitHeaders(), HeadersEmitOptions (+10 more)
 
 ### Community 165 - "validation.md"
 Cohesion: 0.33
 Nodes (5): Music Cues: happy-beats-business-moves-vol-12-by-ende-dot-app, Reveal Candidates, Strong Cues In Window, Use Policy, Useful Beat Grid
 
 ### Community 166 - "`responseTypeMapping`"
-Cohesion: 0.12
-Nodes (6): outputDirs, response(), sent, REPRO_SPEC, tempDirs, tmpRoot
+Cohesion: 0.25
+Nodes (3): outputDirs, response(), sent
 
 ### Community 167 - "author"
 Cohesion: 0.25
 Nodes (5): `@ng-openapi/http-resource`, Changelog, `@ng-openapi/zod`, zod, zod
 
 ### Community 168 - "exports"
-Cohesion: 0.20
-Nodes (8): Example, `modelFileStructure`, Notes, Usage, Example, Notes, Usage, `useSingleRequestParameter`
+Cohesion: 0.50
+Nodes (4): Example, `modelFileStructure`, Notes, Usage
 
 ### Community 169 - "HttpResourceGenerator"
 Cohesion: 0.18
@@ -704,36 +723,32 @@ Cohesion: 0.29
 Nodes (7): optional, peerDependenciesMeta, ng-openapi, ts-morph, zod, optional, optional
 
 ### Community 172 - "swagger.types.ts"
-Cohesion: 0.50
-Nodes (4): Available Plugins, Notes, `plugins`, Usage
+Cohesion: 0.11
+Nodes (10): captureOperation(), DuplicateGeneratedNameError, InvalidIdentifierError, OperationRef, UnresolvedPathTemplateError, spec, op(), config (+2 more)
 
 ### Community 173 - "index.ts"
-Cohesion: 0.15
-Nodes (9): FIXTURES, outputDirs, collidingNames(), dirs, tmpRoot, ConfigBuilder, registerCompileCheckSuite(), SPEC_SOURCES (+1 more)
+Cohesion: 0.12
+Nodes (10): FIXTURES, outputDirs, generate(), NULL_ENUM_SPEC, outputDirs, tempDirs, tmpRoot, dirs (+2 more)
 
 ### Community 174 - "peerDependenciesMeta"
 Cohesion: 0.40
 Nodes (4): Introduction, Quick Example, Support the Project, What's Included
 
 ### Community 175 - "swagger.types.ts"
-Cohesion: 0.25
-Nodes (10): EnumNamingOptions, NamingOptions, NgOpenapiClientConfig, PackageGenOptions, GetMethodGenerationContext, MethodGenerationContext, TypeSchema, IPluginGenerator (+2 more)
+Cohesion: 0.20
+Nodes (12): defineConfig(), GeneratorConfig, NamingOptions, NgOpenapiClientConfig, PackageGenOptions, GetMethodGenerationContext, MethodGenerationContext, TypeSchema (+4 more)
 
 ### Community 176 - "method-names.test.ts"
 Cohesion: 0.50
 Nodes (4): author, email, name, url
 
 ### Community 177 - "pascalCase"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (16): ArgumentKey, ArgumentNameProfile, bodyIdentifier(), computeArgumentNames(), legacyJsonBodyType(), QUERY_STRING_KEY, RenamedArgument, REQUEST_BODY_KEY (+8 more)
 
 ### Community 178 - "index.ts"
-Cohesion: 0.22
-Nodes (7): BaseInterceptorGenerator, BASE_INTERCEPTOR_HEADER_COMMENT(), HTTP_RESOURCE_GENERATOR_HEADER_COMMENT(), SERVICE_GENERATOR_HEADER_COMMENT(), ZOD_PLUGIN_GENERATOR_HEADER_COMMENT(), defineConfig(), escapeJsDoc()
-
-### Community 180 - "SwaggerDefinition"
-Cohesion: 0.27
-Nodes (6): isReferenceObject(), BuildOptions, emitEnumMember(), stripRegexDelimiters(), ZodSchemaBuilder, SwaggerDefinition
+Cohesion: 0.29
+Nodes (5): HttpResourceGenerator, RESOURCE_METHODS, HTTP_RESOURCE_GENERATOR_HEADER_COMMENT(), ZOD_PLUGIN_GENERATOR_HEADER_COMMENT(), modelImportSource
 
 ### Community 181 - "enum-member-names.ts"
 Cohesion: 0.22
@@ -744,24 +759,24 @@ Cohesion: 0.50
 Nodes (4): exports, import, require, types
 
 ### Community 183 - "emitMissingModelImports"
-Cohesion: 0.21
-Nodes (14): COLLISION_SUBJECTS, collisionWarning(), declaredNames(), emitMissingImports(), emittedBuiltInTypes(), importedNames(), isTypeParameter(), isValueUse() (+6 more)
+Cohesion: 0.20
+Nodes (15): collidingNames(), COLLISION_SUBJECTS, collisionWarning(), declaredNames(), emitMissingImports(), emittedBuiltInTypes(), importedNames(), isTypeParameter() (+7 more)
 
 ### Community 184 - "perf-benchmark.test.ts"
-Cohesion: 0.18
-Nodes (4): outputDirs, SPEC, tempDirs, tmpRoot
+Cohesion: 0.12
+Nodes (7): outputDirs, SPEC, generate(), outputDirs, workspace, tempDirs, tmpRoot
 
 ### Community 185 - "Date Transformer"
 Cohesion: 0.29
 Nodes (7): Customizing the Regex, Date Transformer, Generated Source, Manual Setup, Recognized Formats, Streamed Responses, Usage
 
 ### Community 187 - "ZodSchemaGenerator"
-Cohesion: 0.50
-Nodes (4): cache, dependsOn, inputs, build
+Cohesion: 0.17
+Nodes (12): assertJsonValue(), NAMING_KEYS, PACKAGE_JSON_OWNED_KEYS, PACKAGE_JSON_STRING_MAPS, RESPONSE_TYPES, UnknownShape, validateGeneratorConfig(), validatePackageConfig() (+4 more)
 
 ### Community 188 - "Plugin Authoring"
-Cohesion: 0.40
-Nodes (5): Plugin Authoring, Rules a plugin must follow, Rules of engagement, The contract, What the context provides
+Cohesion: 0.13
+Nodes (12): Available Plugins, Notes, `plugins`, Usage, Notes, Usage, `ZodPlugin`, Plugin Authoring (+4 more)
 
 ### Community 189 - "errors.test.ts"
 Cohesion: 0.50
@@ -772,48 +787,76 @@ Cohesion: 0.22
 Nodes (7): FIELDLESS_FORM_SPEC, generate(), noContent, outputDirs, read(), SPEC, writeSpec()
 
 ### Community 191 - "method-names.ts"
-Cohesion: 0.67
-Nodes (3): Notes, Usage, `ZodPlugin`
+Cohesion: 0.20
+Nodes (11): LIBRARY_TSCONFIG, mergePackageJson(), DEV_DEPENDENCY_RANGES, KNOWN_PEER_RANGES, leadingMajor(), PACKAGE_JSON_MARKER, TYPESCRIPT_RANGE_BY_ANGULAR_MAJOR, PackageJsonShape (+3 more)
+
+### Community 192 - "operation.model.ts"
+Cohesion: 0.23
+Nodes (8): NormalizedQueryString, NormalizedResponseSequence, RequestBodyKind, ResponseKind, SpecVersion, PathInfo, assertDistinctMemberNames(), ClassMembers
 
 ### Community 193 - "`validateInput`"
-Cohesion: 0.40
-Nodes (5): Notes, Parameters, Return Value, Usage, `validateInput`
+Cohesion: 0.36
+Nodes (3): collapseWhitespace(), PackageScaffoldGenerator, PackageConfig
+
+### Community 194 - "inline-nested-refs.test.ts"
+Cohesion: 0.27
+Nodes (7): inlineNestedRefs(), composedSchemas, LooseOperation, operation(), policyEntrySchemas, responseSchema(), setResponseSchema()
 
 ### Community 196 - "peerDependenciesMeta"
 Cohesion: 0.67
 Nodes (3): namedInputs, default, sharedGlobals
 
+### Community 197 - "generation-result.test.ts"
+Cohesion: 0.25
+Nodes (5): FIXTURE, NoopPlugin, tempDirs, tmpRoot, OutputConflictError
+
 ### Community 198 - "zod-schema.generator.ts"
-Cohesion: 0.23
-Nodes (7): DEFAULT_OPTIONS, ZodPluginOptions, ZodSchemaGenerator, NormalizedSpec, TypeMappingConfig, Parameter, PathInfo
+Cohesion: 0.36
+Nodes (5): DEFAULT_OPTIONS, isReferenceObject(), ZodPluginOptions, NormalizedSpec, TypeMappingConfig
 
 ### Community 199 - "`validation`"
 Cohesion: 0.67
 Nodes (3): Resources, Usage, `validation`
 
 ### Community 200 - "`validateInput`"
-Cohesion: 0.13
-Nodes (11): `compilerOptions`, Notes, Schema, Usage, `input`, Notes, Supported Formats, Usage (+3 more)
+Cohesion: 0.08
+Nodes (19): `clientName`, Notes, Usage, `compilerOptions`, Notes, Schema, Usage, `input` (+11 more)
+
+### Community 201 - "no-import-cycles.test.ts"
+Cohesion: 0.29
+Nodes (5): ALIASES, listSourceFiles(), resolveSpecifier(), ROOT, SOURCE_ROOTS
 
 ### Community 202 - "Schema Validation"
-Cohesion: 0.67
-Nodes (3): Example using Zod, Overview, Schema Validation
+Cohesion: 0.33
+Nodes (3): emitJsonFile(), emitTextFile(), listImportedPackageNames()
 
 ### Community 203 - "HttpStreamGenerator"
 Cohesion: 0.67
 Nodes (3): engines, node, npm
 
+### Community 204 - "`enumNameExtensions`"
+Cohesion: 0.40
+Nodes (5): `enumNameExtensions`, Example, How Names Are Resolved, Notes, Usage
+
 ### Community 205 - "`naming`"
 Cohesion: 0.50
 Nodes (4): Example, `naming`, Notes, Usage
+
+### Community 206 - "`customizeMethodName`"
+Cohesion: 0.50
+Nodes (4): `customizeMethodName`, Notes, Return a valid identifier, Usage
 
 ### Community 207 - "`serviceDecorator`"
 Cohesion: 0.50
 Nodes (4): Example, Notes, `serviceDecorator`, Usage
 
+### Community 208 - "`responseTypeMapping`"
+Cohesion: 0.50
+Nodes (3): `responseTypeMapping`, Schema, Usage
+
 ### Community 209 - "HttpParamsBuilderGenerator"
-Cohesion: 0.15
-Nodes (13): describeQueryMethodSupport(), detectAngularCoreVersion(), isAngularVersionBelow(), QUERY_METHOD_MIN_ANGULAR, SERVICE_DECORATOR_MIN_ANGULAR, validateInput(), assertScaffoldTargetsWritable(), inspectPackageJson() (+5 more)
+Cohesion: 0.50
+Nodes (4): Example, Notes, Usage, `useSingleRequestParameter`
 
 ### Community 210 - "funding"
 Cohesion: 0.67
@@ -827,29 +870,33 @@ Nodes (3): publishConfig, access, registry
 Cohesion: 0.67
 Nodes (3): scripts, build, prepublishOnly
 
+### Community 214 - "`options`"
+Cohesion: 0.67
+Nodes (3): `options`, Options at a Glance, Usage
+
 ### Community 215 - "`HttpResourcePlugin`"
 Cohesion: 0.67
 Nodes (3): `HttpResourcePlugin`, Notes, Usage
 
 ## Knowledge Gaps
-- **1013 isolated node(s):** `$schema`, `registry`, `blocks`, `components`, `assets` (+1008 more)
+- **1031 isolated node(s):** `$schema`, `registry`, `blocks`, `components`, `assets` (+1026 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **47 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **49 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `generateFromConfig()` connect `Date Transformation` to `Core Generation Pipeline`, `Method Body Generation`, `Zod Schema Generation`, `Documentation & Guides`, ``responseTypeMapping``, `HttpResourceGenerator`, `index.ts`, `index.ts`, `enum-member-names.ts`, `perf-benchmark.test.ts`, `Publish Config`, `request-body-methods.test.ts`, `HttpParamsBuilderGenerator`, ``naming``, `index.ts`, `guides.md`, `ServiceMethodParamsGenerator`, `index.md`, `swagger-parser.test.ts`, ``useSingleRequestParameter``?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
-- **Why does `GeneratorConfig` connect `Date Transformation` to `Core Generation Pipeline`, `Method Body Generation`, `Documentation & Guides`, `HttpParamsBuilderGenerator`, `HttpResourceGenerator`, `index.ts`, `swagger.types.ts`, `pascalCase`, `index.ts`, `enum-member-names.ts`, `Publish Config`, `request-body-methods.test.ts`, `custom-headers.md`, `zod-schema.generator.ts`, `HttpParamsBuilderGenerator`, ``naming``, `Development Workflow`, `index.ts`, `guides.md`, `ServiceMethodParamsGenerator`, `peerDependenciesMeta`, `swagger-parser.test.ts`, `peerDependenciesMeta`, ``useSingleRequestParameter``?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
-- **Why does `SwaggerDefinition` connect `SwaggerDefinition` to `Core Generation Pipeline`, `HttpParamsBuilderGenerator`, `Zod Schema Generation`, `custom-headers.md`, `zod-schema.generator.ts`, ``responseTypeMapping``, `Documentation & Guides`, `targetDefaults`, ``useSingleRequestParameter``, `swagger.types.ts`, `Plugins Changelog`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `generateFromConfig()` connect `ServiceMethodParamsGenerator` to `Core Generation Pipeline`, `Zod Schema Generation`, `Documentation & Guides`, `Date Transformation`, ``responseTypeMapping``, `HttpResourceGenerator`, `index.ts`, `enum-member-names.ts`, `perf-benchmark.test.ts`, `Publish Config`, `ZodSchemaGenerator`, `request-body-methods.test.ts`, ``validateInput``, `custom-headers.md`, `Config/Metadata Fragment`, `generation-result.test.ts`, `perf-benchmark.test.ts`, `index.ts`, `guides.md`, `index.md`, ``useSingleRequestParameter``?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `GeneratorConfig` connect `swagger.types.ts` to `Core Generation Pipeline`, `Documentation & Guides`, `Date Transformation`, `HttpParamsBuilderGenerator`, `HttpResourceGenerator`, `swagger.types.ts`, `index.ts`, `enum-member-names.ts`, `perf-benchmark.test.ts`, `Publish Config`, `ZodSchemaGenerator`, `request-body-methods.test.ts`, `custom-headers.md`, `Config/Metadata Fragment`, `generation-result.test.ts`, `zod-schema.generator.ts`, ``naming``, `Development Workflow`, `index.ts`, `guides.md`, `ServiceMethodParamsGenerator`, `peerDependenciesMeta`, `targetDefaults`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Why does `SwaggerDefinition` connect `Zod Schema Generation` to `operation.model.ts`, `Method Body Generation`, `HttpParamsBuilderGenerator`, `custom-headers.md`, `zod-schema.generator.ts`, `targetDefaults`, ``input``, ``useSingleRequestParameter``, `swagger.types.ts`, `SwaggerDefinition`, `perf-benchmark.test.ts`, `author`, ``naming``, `Plugins Changelog`, `peerDependenciesMeta`, `isUrl`?**
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **What connects `$schema`, `registry`, `blocks` to the rest of the system?**
-  _1015 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1033 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Core Generation Pipeline` be split into smaller, more focused modules?**
-  _Cohesion score 0.14333333333333334 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
 - **Should `Service Method Generators` be split into smaller, more focused modules?**
   _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
-- **Should `Zod Schema Generation` be split into smaller, more focused modules?**
-  _Cohesion score 0.0515406162464986 - nodes in this community are weakly interconnected._
+- **Should `Method Body Generation` be split into smaller, more focused modules?**
+  _Cohesion score 0.14039408866995073 - nodes in this community are weakly interconnected._
