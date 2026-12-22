@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.7.0...ng-openapi-v0.7.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **zod:** emit referenced schemas once so recursive schemas generate ([#154](https://github.com/ng-openapi/ng-openapi/issues/154)) ([b98dc8c](https://github.com/ng-openapi/ng-openapi/commit/b98dc8c76fe2f4c15cea5413fb8c027b5e86aa87))
+
 ## [0.7.0](https://github.com/ng-openapi/ng-openapi/compare/ng-openapi-v0.6.0...ng-openapi-v0.7.0) (2026-12-14)
 
 
