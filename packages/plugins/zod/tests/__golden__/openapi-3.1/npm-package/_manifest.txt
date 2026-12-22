@@ -13,4 +13,5 @@ utils/base-interceptor.ts
 utils/file-download.ts
 utils/http-params-builder.ts
 validators/index.ts
+validators/schemas.ts
 validators/widgets.validator.ts

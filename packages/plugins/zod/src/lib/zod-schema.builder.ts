@@ -1,82 +1,133 @@
-import { emitObjectKey, escapeSingleQuoted, quoteLiteral, NormalizedSpec, pascalCase, SwaggerDefinition, TypeMappingConfig } from "@ng-openapi/shared";
+import { emitObjectKey, escapeSingleQuoted, quoteLiteral, pascalCase, SwaggerDefinition, TypeMappingConfig } from "@ng-openapi/shared";
 import { BuildOptions, ZodPluginOptions } from "./utils/types";
 import { isReferenceObject } from "./utils/is-reference-object";
+import { resolveSchemaType } from "./utils/resolve-schema-type";
+import { ZodComponentSchemas } from "./zod-component-schemas";
 
 export class ZodSchemaBuilder {
-    private spec: NormalizedSpec;
     private config: TypeMappingConfig;
     private options: ZodPluginOptions;
+    private components: ZodComponentSchemas;
 
-    constructor(spec: NormalizedSpec, config: TypeMappingConfig, options: ZodPluginOptions) {
-        this.spec = spec;
+    /** The component consts the built expressions name, for the import of the file they go into. */
+    readonly importedSchemas = new Set<string>();
+
+    constructor(config: TypeMappingConfig, options: ZodPluginOptions, components: ZodComponentSchemas) {
         this.config = config;
         this.options = options;
+        this.components = components;
     }
 
-    async buildSchema(
+    buildSchema(
         schema: SwaggerDefinition | { $ref: string },
         name: string,
         buildOptions: BuildOptions = {},
-    ): Promise<string> {
+    ): string {
         if (isReferenceObject(schema)) {
-            const resolved = this.spec.resolveReference(schema.$ref);
-            return this.buildSchema(resolved as SwaggerDefinition, name, buildOptions);
+            return this.buildReference(schema.$ref, buildOptions);
         }
 
+        return this.describe(this.applyPresence(this.buildType(schema, name, buildOptions), schema, buildOptions), schema);
+    }
+
+    /** An array schema whose items are the validator `item`. */
+    buildArrayOf(item: string, schema: SwaggerDefinition, buildOptions: BuildOptions): string {
+        return this.describe(this.applyPresence(this.arrayOf(item, schema), schema, buildOptions), schema);
+    }
+
+    /**
+     * A `$ref` as the identifier of the component's const.
+     *
+     * Inside the schema it refers to, that const is not initialized yet, so the
+     * reference has to be deferred: by the getter the enclosing property becomes
+     * or, where there is no property (`additionalProperties`, a union member, an
+     * array item), by `z.lazy`. TypeScript infers a type through the getter but
+     * not through `z.lazy`, so the const holding the latter needs an annotation.
+     */
+    private buildReference(ref: string, buildOptions: BuildOptions): string {
+        const resolved = this.components.resolve(ref);
+        if (!resolved) {
+            return this.applyPresence("z.any()", {}, buildOptions);
+        }
+
+        const { name, schema } = resolved;
+        const { owner, composition } = buildOptions;
+        if (owner && composition && this.components.closesComposition(owner.name, name, composition)) {
+            return this.applyPresence("z.any()", schema, buildOptions);
+        }
+
+        const component = this.components.get(name, buildOptions, (options) =>
+            this.describe(this.buildType(schema, name, options), schema),
+        );
+
+        let reference = component.identifier;
+        if (!buildOptions.owner) {
+            this.importedSchemas.add(component.identifier);
+        } else if (!component.complete) {
+            if (buildOptions.property) {
+                buildOptions.property.recursive = true;
+            } else {
+                buildOptions.owner.untyped = true;
+                reference = `z.lazy(() => ${component.identifier})`;
+            }
+        }
+
+        // The const carries the description, but a wrapper around it does not.
+        const present = this.applyPresence(reference, schema, buildOptions);
+        return present === reference ? reference : this.describe(present, schema);
+    }
+
+    /** The schema itself, without what depends on where it is used: optional, nullable, default. */
+    private buildType(schema: SwaggerDefinition, name: string, buildOptions: BuildOptions): string {
         // Handle readOnly removal for request bodies
         if (buildOptions.removeReadOnly && schema.properties) {
             schema = this.removeReadOnlyProperties(schema);
         }
 
-        const type = this.resolveSchemaType(schema);
-        const nullable = schema.nullable || (Array.isArray(schema.type) && schema.type.includes("null"));
-
-        let zodSchema = "";
-
-        switch (type) {
+        switch (resolveSchemaType(schema)) {
             case "string":
-                zodSchema = await this.buildStringSchema(schema, buildOptions);
-                break;
+                return this.buildStringSchema(schema, buildOptions);
             case "number":
             case "integer":
-                zodSchema = this.buildNumberSchema(schema, buildOptions);
-                break;
+                return this.buildNumberSchema(schema, buildOptions);
             case "boolean":
-                zodSchema = this.buildBooleanSchema(schema, buildOptions);
-                break;
+                return this.buildBooleanSchema(schema, buildOptions);
             case "array":
-                zodSchema = await this.buildArraySchema(schema, name, buildOptions);
-                break;
+                return this.buildArraySchema(schema, name, buildOptions);
             case "object":
-                zodSchema = await this.buildObjectSchema(schema, name, buildOptions);
-                break;
+                return this.buildObjectSchema(schema, name, buildOptions);
             default:
-                zodSchema = "z.any()";
+                return "z.any()";
         }
+    }
 
-        // Handle nullable, optional, and default values
+    /** Handles nullable, optional, and default values. */
+    private applyPresence(zodSchema: string, schema: SwaggerDefinition, buildOptions: BuildOptions): string {
+        const nullable = schema.nullable || (Array.isArray(schema.type) && schema.type.includes("null"));
+
         if (!buildOptions.required && schema.default !== undefined) {
-            const defaultValue = this.generateDefaultValue(schema.default);
-            zodSchema = `${zodSchema}.default(${defaultValue})`;
-        } else if (!buildOptions.required && nullable) {
-            zodSchema = `${zodSchema}.nullish()`;
-        } else if (nullable) {
-            zodSchema = `${zodSchema}.nullable()`;
-        } else if (!buildOptions.required) {
-            zodSchema = `${zodSchema}.optional()`;
+            return `${zodSchema}.default(${this.generateDefaultValue(schema.default)})`;
         }
+        if (!buildOptions.required && nullable) {
+            return `${zodSchema}.nullish()`;
+        }
+        if (nullable) {
+            return `${zodSchema}.nullable()`;
+        }
+        return buildOptions.required ? zodSchema : `${zodSchema}.optional()`;
+    }
 
+    private describe(zodSchema: string, schema: SwaggerDefinition): string {
         // Typed, not merely truthy: a description is untrusted JSON and nothing
         // schema-validates it, so `"description": 42` reaches here and threw a
         // raw TypeError out of the whole run.
         if (typeof schema.description === "string" && schema.description) {
-            zodSchema = `${zodSchema}.describe('${escapeSingleQuoted(schema.description)}')`;
+            return `${zodSchema}.describe('${escapeSingleQuoted(schema.description)}')`;
         }
-
         return zodSchema;
     }
 
-    private async buildStringSchema(schema: SwaggerDefinition, buildOptions: BuildOptions): Promise<string> {
+    private buildStringSchema(schema: SwaggerDefinition, buildOptions: BuildOptions): string {
         // Handle enums
         if (schema.enum && schema.enum.every((v) => typeof v === "string")) {
             const enumValues = schema.enum.map((v) => emitEnumMember(v)).join(", ");
@@ -178,21 +229,26 @@ export class ZodSchemaBuilder {
         return buildOptions.coerce ? "z.coerce.boolean()" : "z.boolean()";
     }
 
-    private async buildArraySchema(
+    private buildArraySchema(
         schema: SwaggerDefinition,
         name: string,
         buildOptions: BuildOptions,
-    ): Promise<string> {
+    ): string {
         if (!schema.items) {
             return "z.array(z.any())";
         }
 
-        const itemSchema = await this.buildSchema(schema.items as SwaggerDefinition | { $ref: string }, `${name}Item`, {
+        const itemSchema = this.buildSchema(schema.items as SwaggerDefinition | { $ref: string }, `${name}Item`, {
             ...buildOptions,
             required: true,
+            composition: undefined,
         });
 
-        let zodArray = `z.array(${itemSchema})`;
+        return this.arrayOf(itemSchema, schema);
+    }
+
+    private arrayOf(item: string, schema: SwaggerDefinition): string {
+        let zodArray = `z.array(${item})`;
 
         // Add constraints
         if (typeof schema.minItems === "number" && Number.isFinite(schema.minItems)) {
@@ -205,15 +261,16 @@ export class ZodSchemaBuilder {
         return zodArray;
     }
 
-    private async buildObjectSchema(
+    private buildObjectSchema(
         schema: SwaggerDefinition,
         name: string,
         buildOptions: BuildOptions,
-    ): Promise<string> {
+    ): string {
         // Handle allOf, oneOf, anyOf
         if (schema.allOf) {
-            const schemas = await Promise.all(
-                schema.allOf.map((s) => this.buildSchema(s, name, { ...buildOptions, required: true })),
+            const composition = buildOptions.composition && "allOf";
+            const schemas = schema.allOf.map((s) =>
+                this.buildSchema(s, name, { ...buildOptions, required: true, composition }),
             );
             if (schemas.length === 1) {
                 return schemas[0];
@@ -225,10 +282,9 @@ export class ZodSchemaBuilder {
         }
 
         if (schema.oneOf || schema.anyOf) {
-            const schemas = await Promise.all(
-                (schema.oneOf || schema.anyOf || []).map((s) =>
-                    this.buildSchema(s, name, { ...buildOptions, required: true }),
-                ),
+            const composition = buildOptions.composition === "root" ? "union" : buildOptions.composition;
+            const schemas = (schema.oneOf || schema.anyOf || []).map((s) =>
+                this.buildSchema(s, name, { ...buildOptions, required: true, composition }),
             );
             if (schemas.length === 1) {
                 return schemas[0];
@@ -241,9 +297,10 @@ export class ZodSchemaBuilder {
             const valueSchema =
                 typeof schema.additionalProperties === "boolean"
                     ? "z.any()"
-                    : await this.buildSchema(schema.additionalProperties, `${name}Value`, {
+                    : this.buildSchema(schema.additionalProperties, `${name}Value`, {
                           ...buildOptions,
                           required: true,
+                          composition: undefined,
                       });
             return `z.record(z.string(), ${valueSchema})`;
         }
@@ -254,23 +311,25 @@ export class ZodSchemaBuilder {
 
             for (const [propName, propSchema] of Object.entries(schema.properties)) {
                 const isRequired = schema.required?.includes(propName) || false;
-                const propZodSchema = await this.buildSchema(
+                const property = { recursive: false };
+                const propZodSchema = this.buildSchema(
                     propSchema as SwaggerDefinition | { $ref: string },
                     `${name}${pascalCase(propName)}`,
-                    { ...buildOptions, required: isRequired },
+                    { ...buildOptions, required: isRequired, property, composition: undefined },
                 );
                 // Computed key: see zod-schema.generator.ts — a "__proto__"
                 // property key mutates the prototype instead of being a key.
-                properties.push(`  ${emitObjectKey(propName)}: ${propZodSchema}`);
+                const key = emitObjectKey(propName);
+                properties.push(
+                    property.recursive ? `  get ${key}() { return ${propZodSchema}; }` : `  ${key}: ${propZodSchema}`,
+                );
             }
 
-            let objectSchema = `z.object({\n${properties.join(",\n")}\n})`;
-
-            if (buildOptions.strict) {
-                objectSchema += ".strict()";
-            }
-
-            return objectSchema;
+            // Not `z.object(...).strict()`: that reads the shape right away, and
+            // with it the getter of a recursive property, before the const the
+            // getter returns is initialized.
+            const factory = buildOptions.strict ? "z.strictObject" : "z.object";
+            return `${factory}({\n${properties.join(",\n")}\n})`;
         }
 
         return "z.object({})";
@@ -293,14 +352,6 @@ export class ZodSchemaBuilder {
         );
 
         return filtered;
-    }
-
-    private resolveSchemaType(schema: SwaggerDefinition): string {
-        if (Array.isArray(schema.type)) {
-            const nonNullType = schema.type.find((t) => t !== "null");
-            return nonNullType || "any";
-        }
-        return schema.type || "any";
     }
 
     /**

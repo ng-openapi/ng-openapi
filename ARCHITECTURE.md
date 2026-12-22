@@ -247,6 +247,31 @@ The model files are outside all of this. A schema named `Blob`, or `Date`
 with `dateType: "Date"`, is declared next to properties that mean the
 built-in, and takes them over without a warning.
 
+### Zod component schemas
+
+The zod plugin emits each component schema an operation reaches as one const in
+`validators/schemas.ts` and refers to it by identifier. Inlining the target of
+every `$ref` never finished on a recursive schema and grew exponentially on
+shared ones (#149). `ZodComponentSchemas` owns the consts, keyed by component
+and by the options that change the output (`coerce`, `strict`, read-only
+stripping — the last only where a read-only property is reachable). What
+depends on the place of use — optional, nullable, default — is applied at the
+reference, never in the const.
+
+Consts are written in the order they complete, so a plain reference is always
+to an initialized one. A reference to a schema still being built becomes a
+getter on the enclosing property, or `z.lazy` where there is no property; the
+latter needs an `any` annotation, because TypeScript cannot infer it. Nothing
+emitted may read an object's shape while the module loads: that is why strict
+objects are `z.strictObject(...)` and not `z.object(...).strict()`, which
+type-checks and then throws on import. The file is left out of the barrel, so
+its names are not public API.
+
+A cycle through `allOf`/`oneOf`/`anyOf` alone never moves on to another value,
+so its validator would recurse until the stack overflows. `closesComposition`
+finds such a cycle in the spec, and the reference becomes `z.any()` with a
+warning.
+
 ### Segregated config views
 
 `GeneratorConfig` is the user-facing shape; generators declare the slice they

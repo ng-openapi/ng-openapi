@@ -19,3 +19,4 @@ validators/images.validator.ts
 validators/index.ts
 validators/orders.validator.ts
 validators/products.validator.ts
+validators/schemas.ts

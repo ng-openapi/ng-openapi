@@ -315,8 +315,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/utils/types.ts": {
-    "mtime": 1787152057.8235514,
-    "ast_hash": "f6c12312771612d34750b35d1f0ed6e1",
+    "mtime": 1797955888.4308338,
+    "ast_hash": "a8e73893079114178fd155eefb56a581",
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod-index.generator.ts": {
@@ -325,18 +325,18 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod-schema.builder.ts": {
-    "mtime": 1789464207.1220431,
-    "ast_hash": "a542944f5191f5113fe8f24a9322fd98",
+    "mtime": 1797955888.4275472,
+    "ast_hash": "c28e05eceea14cedecf5f343bf8c757e",
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod-schema.generator.ts": {
-    "mtime": 1795315329.3548355,
-    "ast_hash": "914a8a29bccb826207c2d2d6f837cdec",
+    "mtime": 1797955888.426544,
+    "ast_hash": "b7b85a88bd50c8af2c0a919e28875d63",
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod.generator.ts": {
-    "mtime": 1795315329.3558354,
-    "ast_hash": "28d0e95678513f1adddb6698443e6af9",
+    "mtime": 1797954150.0920007,
+    "ast_hash": "41b5ba8344369a3f456448b3f885847a",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tsconfig.json": {
@@ -695,8 +695,8 @@
     "semantic_hash": ""
   },
   "docs/api/configuration/plugins/zod.md": {
-    "mtime": 1787152057.7715075,
-    "ast_hash": "51cbd2430629cfbabf3b44182f0dfb2d",
+    "mtime": 1797955888.435832,
+    "ast_hash": "40b81f48685af77fbb8d8db1ffaf6384",
     "semantic_hash": ""
   },
   "docs/api/configuration/validate-input.md": {
@@ -775,8 +775,8 @@
     "semantic_hash": ""
   },
   "docs/guide/generated-code.md": {
-    "mtime": 1795315329.2451575,
-    "ast_hash": "c8223e0f8c8aa91485489c8d05147b03",
+    "mtime": 1797954201.4979143,
+    "ast_hash": "d83a1ba55f0b5e8a14072257e806fa83",
     "semantic_hash": ""
   },
   "docs/guide/guides.md": {
@@ -840,8 +840,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/README.md": {
-    "mtime": 1787152057.820551,
-    "ast_hash": "60a8e09501f68dec7d87cdeb369029a1",
+    "mtime": 1797954201.5009143,
+    "ast_hash": "4d6fe8ca961aeb63f9cd9ef7306a0ba3",
     "semantic_hash": ""
   },
   "docs/public/ng-openapi-logo.svg": {
@@ -1070,18 +1070,18 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/edge-cases/default/_manifest.txt": {
-    "mtime": 1796487979.3437836,
-    "ast_hash": "002453206fd903efbceee1a86464ed39",
+    "mtime": 1797953992.3141606,
+    "ast_hash": "cf08c5ae4815500db97c6121b7288d80",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/openapi-3.0/default/_manifest.txt": {
-    "mtime": 1783296715.437786,
-    "ast_hash": "226c63015029c55d65b7c0afa10d59d1",
+    "mtime": 1797953992.313154,
+    "ast_hash": "888584ef0892955fc3cfa0ed3deac7f6",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/openapi-3.1/default/_manifest.txt": {
-    "mtime": 1783296715.4477804,
-    "ast_hash": "c34b261be3c1614581dd273e66c486d5",
+    "mtime": 1797953992.313154,
+    "ast_hash": "7c215a2bb612afbd8be5b5b5c3c51dd7",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/swagger-2.0/default/_manifest.txt": {
@@ -1255,8 +1255,8 @@
     "semantic_hash": ""
   },
   "ARCHITECTURE.md": {
-    "mtime": 1797106831.323833,
-    "ast_hash": "4b7a89c02da933617dcb96f76d3894d0",
+    "mtime": 1797955888.5159633,
+    "ast_hash": "72623ea13ad4f0e12e22aac2c7d20770",
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/perf-benchmark.test.ts": {
@@ -1285,8 +1285,8 @@
     "semantic_hash": ""
   },
   "docs/public/llms.txt": {
-    "mtime": 1795315329.2464533,
-    "ast_hash": "f77e11e3651ca508b8152ee2979daee4",
+    "mtime": 1797954201.4989173,
+    "ast_hash": "9e7f3f2182bb15435cb0a89ba00a3fce",
     "semantic_hash": ""
   },
   "docs/public/og-image.png": {
@@ -1570,8 +1570,8 @@
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/invalid-spec-names.test.ts": {
-    "mtime": 1789464207.1027026,
-    "ast_hash": "f7a472d93b2cd91fba70030aecbb0ddc",
+    "mtime": 1797954201.49639,
+    "ast_hash": "f579166980f8e8c84bc161e70a4770fa",
     "semantic_hash": ""
   },
   "packages/plugins/http-resource/tests/invalid-spec-names.test.ts": {
@@ -1590,8 +1590,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/duplicate-validator-names.test.ts": {
-    "mtime": 1789464207.125579,
-    "ast_hash": "da5d5b1bfdd92922ab5e082d9ed30ff4",
+    "mtime": 1797954008.9806514,
+    "ast_hash": "5766b69881d764bf3a9fafc55f67f8e0",
     "semantic_hash": ""
   },
   "packages/shared/src/utils/functions/argument-names.ts": {
@@ -1775,8 +1775,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/edge-cases/npm-package/_manifest.txt": {
-    "mtime": 1796487979.3447838,
-    "ast_hash": "1110f4d2df81575095f81876067a37ab",
+    "mtime": 1797953992.3141606,
+    "ast_hash": "82dc215873c1231d33673b6ce6d29f9d",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/models-only/npm-package/_manifest.txt": {
@@ -1785,13 +1785,13 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/openapi-3.0/npm-package/_manifest.txt": {
-    "mtime": 1793277811.796324,
-    "ast_hash": "87d42dea68965d0e06c997acca624cfa",
+    "mtime": 1797953992.313154,
+    "ast_hash": "b648551fd8d0acecdb49f34cc744323e",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/openapi-3.1/npm-package/_manifest.txt": {
-    "mtime": 1793277811.8078732,
-    "ast_hash": "42ac567bce89765cd278eddb453032c7",
+    "mtime": 1797953992.313154,
+    "ast_hash": "e0c95926379aaa19b3bb3bbb58f21dc6",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/swagger-2.0/npm-package/_manifest.txt": {
@@ -2180,13 +2180,13 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/openapi-3.2/default/_manifest.txt": {
-    "mtime": 1795315329.3608408,
-    "ast_hash": "5c257f329738cac75551ed1c13c45afb",
+    "mtime": 1797953992.313154,
+    "ast_hash": "f3f78ab669c4f039279cea60f6dc2500",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/__golden__/openapi-3.2/npm-package/_manifest.txt": {
-    "mtime": 1795315329.364841,
-    "ast_hash": "071aea328563c556ac8a35329ef56e7e",
+    "mtime": 1797953992.313154,
+    "ast_hash": "c063c8ef511580547a67c794e6a169e4",
     "semantic_hash": ""
   },
   "packages/testing/src/generated-source.ts": {
@@ -2322,6 +2322,21 @@
   ".playwright-mcp/page-2026-12-12T21-13-13-027Z.yml": {
     "mtime": 1797109993.0348158,
     "ast_hash": "ec16456ecf145ffa4463c87b876d35a9",
+    "semantic_hash": ""
+  },
+  "packages/plugins/zod/src/lib/zod-component-schemas.ts": {
+    "mtime": 1797955888.4328501,
+    "ast_hash": "437bce91e345842bf2719c237cf1114c",
+    "semantic_hash": ""
+  },
+  "packages/plugins/zod/tests/component-schemas.test.ts": {
+    "mtime": 1797955799.3629405,
+    "ast_hash": "c38eb98f19cf1ae1a4bef34d7f489159",
+    "semantic_hash": ""
+  },
+  "packages/plugins/zod/src/lib/utils/resolve-schema-type.ts": {
+    "mtime": 1797955888.4295418,
+    "ast_hash": "ca42bd3a8163631a2e009d5ddf04ad25",
     "semantic_hash": ""
   }
 }
