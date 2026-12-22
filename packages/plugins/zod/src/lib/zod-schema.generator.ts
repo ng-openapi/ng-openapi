@@ -8,32 +8,35 @@ import {
     NormalizedOperation,
     PathInfo,
     SwaggerDefinition,
-    NormalizedSpec,
 } from "@ng-openapi/shared";
 import { ZodSchemaBuilder } from "./zod-schema.builder";
+import { ZodComponentSchemas } from "./zod-component-schemas";
 import { ZodPluginOptions } from "./utils/types";
 import { isReferenceObject } from "./utils/is-reference-object";
 export class ZodSchemaGenerator {
-    private spec: NormalizedSpec;
-    private config: TypeMappingConfig;
     private options: ZodPluginOptions;
+    private components: ZodComponentSchemas;
     private schemaBuilder: ZodSchemaBuilder;
-    constructor(spec: NormalizedSpec, config: TypeMappingConfig, options: ZodPluginOptions) {
-        this.spec = spec;
-        this.config = config;
+    constructor(config: TypeMappingConfig, options: ZodPluginOptions, components: ZodComponentSchemas) {
         this.options = options;
-        this.schemaBuilder = new ZodSchemaBuilder(spec, config, options);
+        this.components = components;
+        this.schemaBuilder = new ZodSchemaBuilder(config, options, components);
     }
-    async generateParametersValidator(parameters: Parameter[], operationName: string, suffix: string): Promise<string> {
+
+    /** The component consts the validators generated so far refer to. */
+    get importedSchemas(): string[] {
+        return [...this.schemaBuilder.importedSchemas].sort();
+    }
+
+    generateParametersValidator(parameters: Parameter[], operationName: string, suffix: string): string {
         // A Map, not an object literal: wire names are untrusted spec text, and
         // `properties["__proto__"] = …` hits the prototype setter and creates no
         // own property, silently dropping the parameter from the schema.
         const properties = new Map<string, string>();
         const requiredFields: string[] = [];
         for (const param of parameters) {
-            const schema = this.resolveParameterSchema(param);
-            const zodSchema = await this.schemaBuilder.buildSchema(
-                schema,
+            const zodSchema = this.schemaBuilder.buildSchema(
+                this.parameterSchema(param),
                 camelCase(`${operationName}-${param.name}`),
                 {
                     required: param.required || false,
@@ -48,7 +51,7 @@ export class ZodSchemaGenerator {
         }
         return this.generateObjectValidator(operationName + suffix, properties);
     }
-    async generateBodyValidator(operation: NormalizedOperation, operationName: string): Promise<string[]> {
+    generateBodyValidator(operation: NormalizedOperation, operationName: string): string[] {
         const statements: string[] = [];
         if (!operation.requestBody) {
             return statements;
@@ -73,8 +76,7 @@ export class ZodSchemaGenerator {
         const bodyName = `${operationName}Body`;
         // Check if it's an array
         if (schema.type === "array" && schema.items) {
-            const itemSchema = this.resolveSchema(schema.items as SwaggerDefinition);
-            const itemValidator = await this.schemaBuilder.buildSchema(itemSchema, `${bodyName}Item`, {
+            const itemValidator = this.schemaBuilder.buildSchema(schema.items as SwaggerDefinition, `${bodyName}Item`, {
                 required: true,
                 coerce: this.shouldCoerce("body"),
                 strict: this.isStrict("body"),
@@ -90,7 +92,7 @@ export class ZodSchemaGenerator {
             statements.push(`export const ${bodyName} = ${arrayValidator};`);
             statements.push(`export type ${pascalCase(bodyName)} = z.infer<typeof ${bodyName}>;`);
         } else {
-            const validator = await this.schemaBuilder.buildSchema(schema, bodyName, {
+            const validator = this.schemaBuilder.buildSchema(declared, bodyName, {
                 required: true,
                 coerce: this.shouldCoerce("body"),
                 strict: this.isStrict("body"),
@@ -101,7 +103,7 @@ export class ZodSchemaGenerator {
         }
         return statements;
     }
-    async generateResponseValidators(operation: PathInfo, operationName: string): Promise<string[]> {
+    generateResponseValidators(operation: PathInfo, operationName: string): string[] {
         const statements: string[] = [];
         if (!operation.responses) {
             return statements;
@@ -115,12 +117,15 @@ export class ZodSchemaGenerator {
             const responseName = statusCode ? `${operationName}${statusCode}Response` : `${operationName}Response`;
             // Check if it's an array
             if (schema.type === "array" && schema.items) {
-                const itemSchema = this.resolveSchema(schema.items as SwaggerDefinition);
-                const itemValidator = await this.schemaBuilder.buildSchema(itemSchema, `${responseName}Item`, {
-                    required: true,
-                    coerce: this.shouldCoerce("response"),
-                    strict: this.isStrict("response"),
-                });
+                const itemValidator = this.schemaBuilder.buildSchema(
+                    schema.items as SwaggerDefinition,
+                    `${responseName}Item`,
+                    {
+                        required: true,
+                        coerce: this.shouldCoerce("response"),
+                        strict: this.isStrict("response"),
+                    },
+                );
                 statements.push(`export const ${responseName}Item = ${itemValidator};`);
                 let arrayValidator = `z.array(${responseName}Item)`;
                 if (schema.minItems !== undefined) {
@@ -132,7 +137,7 @@ export class ZodSchemaGenerator {
                 statements.push(`export const ${responseName} = ${arrayValidator};`);
                 statements.push(`export type ${pascalCase(responseName)} = z.infer<typeof ${responseName}>;`);
             } else {
-                const validator = await this.schemaBuilder.buildSchema(schema, responseName, {
+                const validator = this.schemaBuilder.buildSchema(content.schema, responseName, {
                     required: true,
                     coerce: this.shouldCoerce("response"),
                     strict: this.isStrict("response"),
@@ -162,9 +167,9 @@ export class ZodSchemaGenerator {
         ];
         return statements.join("\n");
     }
-    private resolveParameterSchema(parameter: Parameter): SwaggerDefinition {
+    private parameterSchema(parameter: Parameter): SwaggerDefinition {
         if (parameter.schema) {
-            return this.resolveSchema(parameter.schema);
+            return parameter.schema;
         }
         // For OpenAPI 2.0, parameter properties are directly on the parameter
         return {
@@ -174,8 +179,7 @@ export class ZodSchemaGenerator {
     }
     private resolveSchema(schema: SwaggerDefinition | { $ref: string }): SwaggerDefinition {
         if (isReferenceObject(schema)) {
-            const resolved = this.spec.resolveReference(schema.$ref);
-            return resolved as SwaggerDefinition;
+            return this.components.resolve(schema.$ref)?.schema ?? {};
         }
         return schema as SwaggerDefinition;
     }

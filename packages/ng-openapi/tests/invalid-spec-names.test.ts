@@ -1286,7 +1286,7 @@ describe("names the round-9 review found unguarded", () => {
             plugins: [ZodPlugin],
         });
 
-        const validator = readFileSync(join(output, "validators", "d.validator.ts"), "utf8");
+        const validator = readFileSync(join(output, "validators", "schemas.ts"), "utf8");
         expect(validator).toContain(".default(['x', null])");
         expect(validator).toContain('"my-key": 1');
         expect(validator).toContain('["__proto__"]: 2');

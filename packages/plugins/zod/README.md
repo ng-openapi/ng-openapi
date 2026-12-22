@@ -113,7 +113,8 @@ src/api/
 ├── services/             # HttpClient services
 ├── validators/           # Zod schemas
 │   ├── index.ts          # Schema exports
-│   └── *.validator.ts    # Schemas per controller/tag
+│   ├── *.validator.ts    # Schemas per controller/tag
+│   └── schemas.ts        # Component schemas they share (internal)
 ├── providers.ts          # Provider functions
 └── index.ts              # Main exports
 ```
@@ -122,19 +123,20 @@ Each `*.validator.ts` file contains the Zod schemas and inferred types for one c
 
 ```typescript
 import { z } from "zod";
+import { orderSchema, orderStatusSchema } from "./schemas";
 
 export const listOrdersQueryParams = z.object({
     page: z.number().int().optional(),
-    status: z.enum(["pending", "in-progress", "shipped", "cancelled"]).optional(),
+    status: orderStatusSchema.optional(),
 });
 export type ListOrdersQueryParams = z.infer<typeof listOrdersQueryParams>;
 
-export const listOrders200ResponseItem = z.object({
-    id: z.string().uuid(),
-    status: z.enum(["pending", "in-progress", "shipped", "cancelled"]),
-    total: z.number(),
-});
+export const listOrders200ResponseItem = orderSchema;
+export const listOrders200Response = z.array(listOrders200ResponseItem);
+export type ListOrders200Response = z.infer<typeof listOrders200Response>;
 ```
+
+Schemas that reference themselves are supported.
 
 ## Documentation
 

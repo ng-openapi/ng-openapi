@@ -1,4 +1,4 @@
-import { Project, SourceFile } from "ts-morph";
+import { Project } from "ts-morph";
 import * as path from "path";
 import {
     camelCase,
@@ -14,17 +14,21 @@ import {
     PluginGeneratorContext,
     ZOD_PLUGIN_GENERATOR_HEADER_COMMENT,
 } from "@ng-openapi/shared";
+import { ZodComponentSchemas } from "./zod-component-schemas";
 import { ZodSchemaGenerator } from "./zod-schema.generator";
 import { ZodIndexGenerator } from "./zod-index.generator";
 import { ZodPluginOptions } from "./utils/types";
 import { DEFAULT_OPTIONS } from "./utils/default-options";
+
+/** Base name of the file, next to the `*.validator.ts` files, that holds the component schemas. */
+const COMPONENT_SCHEMAS_FILE = "schemas";
 
 export class ZodGenerator implements IPluginGenerator {
     private project: Project;
     private spec: NormalizedSpec;
     private config: GeneratorConfig;
     private options: ZodPluginOptions;
-    private schemaGenerator: ZodSchemaGenerator;
+    private components: ZodComponentSchemas;
     private indexGenerator: ZodIndexGenerator;
     private readonly onWarning?: (message: string) => void;
 
@@ -35,7 +39,7 @@ export class ZodGenerator implements IPluginGenerator {
         this.onWarning = context.onWarning;
         this.options = { ...DEFAULT_OPTIONS, ...options };
 
-        this.schemaGenerator = new ZodSchemaGenerator(context.spec, this.config, this.options);
+        this.components = new ZodComponentSchemas(context.spec, this.onWarning);
         this.indexGenerator = new ZodIndexGenerator(context.project);
     }
 
@@ -56,11 +60,10 @@ export class ZodGenerator implements IPluginGenerator {
         // operations in one file would.
         this.assertDistinctOperationNames(controllerGroups);
 
-        await Promise.all(
-            Object.entries(controllerGroups).map(([validatorName, operations]) => {
-                return this.generateValidatorFile(validatorName, operations, outputDir);
-            }),
-        );
+        for (const [validatorName, operations] of Object.entries(controllerGroups)) {
+            this.generateValidatorFile(validatorName, operations, outputDir);
+        }
+        this.generateComponentSchemasFile(outputDir);
 
         this.indexGenerator.generateIndex(outputRoot);
     }
@@ -97,23 +100,27 @@ export class ZodGenerator implements IPluginGenerator {
         );
     }
 
-    private async generateValidatorFile(validatorName: string, operations: NormalizedOperation[], outputDir: string) {
+    private generateValidatorFile(validatorName: string, operations: NormalizedOperation[], outputDir: string) {
         const fileName = `${camelCase(validatorName)}.validator.ts`;
         const filePath = path.join(outputDir, fileName);
 
         const sourceFile = this.project.createSourceFile(filePath, "", { overwrite: true });
 
-        // Add imports
-        this.addImports(sourceFile, operations);
+        const schemaGenerator = new ZodSchemaGenerator(this.config, this.options, this.components);
+        const statements = operations.flatMap((operation) =>
+            this.generateOperationValidators(schemaGenerator, operation),
+        );
 
-        const _statements: string[] = [];
-        // Generate validators for each operation
-        for (const operation of operations) {
-            const statements = await this.generateOperationValidators(sourceFile, operation);
-            _statements.push(...statements);
-        }
-
-        if (_statements.length > 0) {
+        if (statements.length > 0) {
+            sourceFile.addImportDeclaration({ namedImports: ["z"], moduleSpecifier: "zod" });
+            const importedSchemas = schemaGenerator.importedSchemas;
+            if (importedSchemas.length > 0) {
+                sourceFile.addImportDeclaration({
+                    namedImports: importedSchemas,
+                    moduleSpecifier: `./${COMPONENT_SCHEMAS_FILE}`,
+                });
+            }
+            sourceFile.addStatements(statements);
             sourceFile.formatText();
             // Add header comment
             sourceFile.insertText(0, ZOD_PLUGIN_GENERATOR_HEADER_COMMENT(validatorName));
@@ -124,21 +131,31 @@ export class ZodGenerator implements IPluginGenerator {
         }
     }
 
-    private addImports(sourceFile: SourceFile, operations: NormalizedOperation[]): void {
-        // Always import zod
-        sourceFile.addImportDeclaration({
-            namedImports: ["z"],
-            moduleSpecifier: "zod",
-        });
+    /**
+     * The component schemas the validators refer to. Not part of the validators
+     * index: which variants exist, and under which names, follows from the
+     * plugin options and is not an API to import from.
+     */
+    private generateComponentSchemasFile(outputDir: string): void {
+        if (this.components.statements.length === 0) {
+            return;
+        }
+
+        const filePath = path.join(outputDir, `${COMPONENT_SCHEMAS_FILE}.ts`);
+        const sourceFile = this.project.createSourceFile(filePath, "", { overwrite: true });
+        sourceFile.addImportDeclaration({ namedImports: ["z"], moduleSpecifier: "zod" });
+        sourceFile.addStatements(this.components.statements);
+        sourceFile.formatText();
+        sourceFile.insertText(0, ZOD_PLUGIN_GENERATOR_HEADER_COMMENT("components"));
     }
 
-    private async generateOperationValidators(sourceFile: SourceFile, operation: NormalizedOperation) {
+    private generateOperationValidators(schemaGenerator: ZodSchemaGenerator, operation: NormalizedOperation): string[] {
         const operationName = this.getOperationName(operation);
         const statements: string[] = [];
 
         // Generate parameter validators
         if (this.shouldGenerate("param") || this.shouldGenerate("query") || this.shouldGenerate("header")) {
-            const params = await this.generateParameterValidators(operation, operationName);
+            const params = this.generateParameterValidators(schemaGenerator, operation, operationName);
             if (params.length > 0) {
                 statements.push(...params);
             }
@@ -146,7 +163,7 @@ export class ZodGenerator implements IPluginGenerator {
 
         // Generate body validator
         if (this.shouldGenerate("body") && operation.requestBody) {
-            const bodyValidators = await this.schemaGenerator.generateBodyValidator(operation, operationName);
+            const bodyValidators = schemaGenerator.generateBodyValidator(operation, operationName);
             if (bodyValidators.length > 0) {
                 statements.push(...bodyValidators);
             }
@@ -154,17 +171,20 @@ export class ZodGenerator implements IPluginGenerator {
 
         // Generate response validators
         if (this.shouldGenerate("response")) {
-            const responseValidators = await this.schemaGenerator.generateResponseValidators(operation, operationName);
+            const responseValidators = schemaGenerator.generateResponseValidators(operation, operationName);
             if (responseValidators.length > 0) {
                 statements.push(...responseValidators);
             }
         }
 
-        sourceFile.addStatements(statements);
         return statements;
     }
 
-    private async generateParameterValidators(operation: NormalizedOperation, operationName: string): Promise<string[]> {
+    private generateParameterValidators(
+        schemaGenerator: ZodSchemaGenerator,
+        operation: NormalizedOperation,
+        operationName: string,
+    ): string[] {
         const statements: string[] = [];
 
         // Group parameters by type
@@ -176,7 +196,7 @@ export class ZodGenerator implements IPluginGenerator {
 
         // Generate path params validator
         if (pathParams.length > 0 && this.shouldGenerate("param")) {
-            const validator = await this.schemaGenerator.generateParametersValidator(
+            const validator = schemaGenerator.generateParametersValidator(
                 pathParams,
                 operationName,
                 "Params",
@@ -188,7 +208,7 @@ export class ZodGenerator implements IPluginGenerator {
 
         // Generate query params validator
         if (queryParams.length > 0 && this.shouldGenerate("query")) {
-            const validator = await this.schemaGenerator.generateParametersValidator(
+            const validator = schemaGenerator.generateParametersValidator(
                 queryParams,
                 operationName,
                 "QueryParams",
@@ -200,7 +220,7 @@ export class ZodGenerator implements IPluginGenerator {
 
         // Generate header params validator
         if (headerParams.length > 0 && this.shouldGenerate("header")) {
-            const validator = await this.schemaGenerator.generateParametersValidator(
+            const validator = schemaGenerator.generateParametersValidator(
                 headerParams,
                 operationName,
                 "Headers",

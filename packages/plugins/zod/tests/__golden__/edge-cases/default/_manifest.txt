@@ -15,4 +15,5 @@ validators/documents.validator.ts
 validators/index.ts
 validators/noTags.validator.ts
 validators/oddNamesV2.validator.ts
+validators/schemas.ts
 validators/things.validator.ts

@@ -198,7 +198,7 @@ it("escapes quotes, backslashes and newlines in a zod description", async () => 
 
     // Evaluated, not pattern-matched: an unescaped quote is a syntax error and
     // an unescaped backslash silently changes the string.
-    const validator = readFileSync(join(output, "validators", "d.validator.ts"), "utf8");
+    const validator = readFileSync(join(output, "validators", "schemas.ts"), "utf8");
     const described = validator.slice(validator.indexOf(".describe("), validator.indexOf(")", validator.indexOf(".describe(")) + 1);
     const value = new Function(`return ${described.slice(".describe(".length, -1)};`)();
     expect(value).toBe(description);

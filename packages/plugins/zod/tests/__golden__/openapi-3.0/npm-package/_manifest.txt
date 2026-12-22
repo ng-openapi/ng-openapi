@@ -19,3 +19,4 @@ validators/auth.validator.ts
 validators/files.validator.ts
 validators/index.ts
 validators/orders.validator.ts
+validators/schemas.ts
