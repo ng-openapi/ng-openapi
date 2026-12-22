@@ -1,6 +1,7 @@
 import { emitObjectKey, escapeSingleQuoted, quoteLiteral, pascalCase, SwaggerDefinition, TypeMappingConfig } from "@ng-openapi/shared";
 import { BuildOptions, ZodPluginOptions } from "./utils/types";
 import { isReferenceObject } from "./utils/is-reference-object";
+import { resolveSchemaType } from "./utils/resolve-schema-type";
 import { ZodComponentSchemas } from "./zod-component-schemas";
 
 export class ZodSchemaBuilder {
@@ -29,6 +30,11 @@ export class ZodSchemaBuilder {
         return this.describe(this.applyPresence(this.buildType(schema, name, buildOptions), schema, buildOptions), schema);
     }
 
+    /** An array schema whose items are the validator `item`. */
+    buildArrayOf(item: string, schema: SwaggerDefinition, buildOptions: BuildOptions): string {
+        return this.describe(this.applyPresence(this.arrayOf(item, schema), schema, buildOptions), schema);
+    }
+
     /**
      * A `$ref` as the identifier of the component's const.
      *
@@ -45,6 +51,11 @@ export class ZodSchemaBuilder {
         }
 
         const { name, schema } = resolved;
+        const { owner, composition } = buildOptions;
+        if (owner && composition && this.components.closesComposition(owner.name, name, composition)) {
+            return this.applyPresence("z.any()", schema, buildOptions);
+        }
+
         const component = this.components.get(name, buildOptions, (options) =>
             this.describe(this.buildType(schema, name, options), schema),
         );
@@ -73,7 +84,7 @@ export class ZodSchemaBuilder {
             schema = this.removeReadOnlyProperties(schema);
         }
 
-        switch (this.resolveSchemaType(schema)) {
+        switch (resolveSchemaType(schema)) {
             case "string":
                 return this.buildStringSchema(schema, buildOptions);
             case "number":
@@ -230,9 +241,14 @@ export class ZodSchemaBuilder {
         const itemSchema = this.buildSchema(schema.items as SwaggerDefinition | { $ref: string }, `${name}Item`, {
             ...buildOptions,
             required: true,
+            composition: undefined,
         });
 
-        let zodArray = `z.array(${itemSchema})`;
+        return this.arrayOf(itemSchema, schema);
+    }
+
+    private arrayOf(item: string, schema: SwaggerDefinition): string {
+        let zodArray = `z.array(${item})`;
 
         // Add constraints
         if (typeof schema.minItems === "number" && Number.isFinite(schema.minItems)) {
@@ -252,7 +268,10 @@ export class ZodSchemaBuilder {
     ): string {
         // Handle allOf, oneOf, anyOf
         if (schema.allOf) {
-            const schemas = schema.allOf.map((s) => this.buildSchema(s, name, { ...buildOptions, required: true }));
+            const composition = buildOptions.composition && "allOf";
+            const schemas = schema.allOf.map((s) =>
+                this.buildSchema(s, name, { ...buildOptions, required: true, composition }),
+            );
             if (schemas.length === 1) {
                 return schemas[0];
             }
@@ -263,8 +282,9 @@ export class ZodSchemaBuilder {
         }
 
         if (schema.oneOf || schema.anyOf) {
+            const composition = buildOptions.composition === "root" ? "union" : buildOptions.composition;
             const schemas = (schema.oneOf || schema.anyOf || []).map((s) =>
-                this.buildSchema(s, name, { ...buildOptions, required: true }),
+                this.buildSchema(s, name, { ...buildOptions, required: true, composition }),
             );
             if (schemas.length === 1) {
                 return schemas[0];
@@ -280,6 +300,7 @@ export class ZodSchemaBuilder {
                     : this.buildSchema(schema.additionalProperties, `${name}Value`, {
                           ...buildOptions,
                           required: true,
+                          composition: undefined,
                       });
             return `z.record(z.string(), ${valueSchema})`;
         }
@@ -294,7 +315,7 @@ export class ZodSchemaBuilder {
                 const propZodSchema = this.buildSchema(
                     propSchema as SwaggerDefinition | { $ref: string },
                     `${name}${pascalCase(propName)}`,
-                    { ...buildOptions, required: isRequired, property },
+                    { ...buildOptions, required: isRequired, property, composition: undefined },
                 );
                 // Computed key: see zod-schema.generator.ts — a "__proto__"
                 // property key mutates the prototype instead of being a key.
@@ -331,14 +352,6 @@ export class ZodSchemaBuilder {
         );
 
         return filtered;
-    }
-
-    private resolveSchemaType(schema: SwaggerDefinition): string {
-        if (Array.isArray(schema.type)) {
-            const nonNullType = schema.type.find((t) => t !== "null");
-            return nonNullType || "any";
-        }
-        return schema.type || "any";
     }
 
     /**

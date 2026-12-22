@@ -11,7 +11,7 @@ import {
 } from "@ng-openapi/shared";
 import { ZodSchemaBuilder } from "./zod-schema.builder";
 import { ZodComponentSchemas } from "./zod-component-schemas";
-import { ZodPluginOptions } from "./utils/types";
+import { BuildOptions, ZodPluginOptions } from "./utils/types";
 import { isReferenceObject } from "./utils/is-reference-object";
 export class ZodSchemaGenerator {
     private options: ZodPluginOptions;
@@ -72,36 +72,12 @@ export class ZodSchemaGenerator {
         if (!declared) {
             return statements;
         }
-        const schema = this.resolveSchema(declared);
-        const bodyName = `${operationName}Body`;
-        // Check if it's an array
-        if (schema.type === "array" && schema.items) {
-            const itemValidator = this.schemaBuilder.buildSchema(schema.items as SwaggerDefinition, `${bodyName}Item`, {
-                required: true,
-                coerce: this.shouldCoerce("body"),
-                strict: this.isStrict("body"),
-            });
-            statements.push(`export const ${bodyName}Item = ${itemValidator};`);
-            let arrayValidator = `z.array(${bodyName}Item)`;
-            if (schema.minItems !== undefined) {
-                arrayValidator += `.min(${schema.minItems})`;
-            }
-            if (schema.maxItems !== undefined) {
-                arrayValidator += `.max(${schema.maxItems})`;
-            }
-            statements.push(`export const ${bodyName} = ${arrayValidator};`);
-            statements.push(`export type ${pascalCase(bodyName)} = z.infer<typeof ${bodyName}>;`);
-        } else {
-            const validator = this.schemaBuilder.buildSchema(declared, bodyName, {
-                required: true,
-                coerce: this.shouldCoerce("body"),
-                strict: this.isStrict("body"),
-                removeReadOnly: true,
-            });
-            statements.push(`export const ${bodyName} = ${validator};`);
-            statements.push(`export type ${pascalCase(bodyName)} = z.infer<typeof ${bodyName}>;`);
-        }
-        return statements;
+        return this.generateValueValidator(declared, `${operationName}Body`, {
+            required: true,
+            coerce: this.shouldCoerce("body"),
+            strict: this.isStrict("body"),
+            removeReadOnly: true,
+        });
     }
     generateResponseValidators(operation: PathInfo, operationName: string): string[] {
         const statements: string[] = [];
@@ -113,39 +89,35 @@ export class ZodSchemaGenerator {
             if (!response) continue;
             const content = response.content?.[CONTENT_TYPES.JSON];
             if (!content?.schema) continue;
-            const schema = this.resolveSchema(content.schema);
             const responseName = statusCode ? `${operationName}${statusCode}Response` : `${operationName}Response`;
-            // Check if it's an array
-            if (schema.type === "array" && schema.items) {
-                const itemValidator = this.schemaBuilder.buildSchema(
-                    schema.items as SwaggerDefinition,
-                    `${responseName}Item`,
-                    {
-                        required: true,
-                        coerce: this.shouldCoerce("response"),
-                        strict: this.isStrict("response"),
-                    },
-                );
-                statements.push(`export const ${responseName}Item = ${itemValidator};`);
-                let arrayValidator = `z.array(${responseName}Item)`;
-                if (schema.minItems !== undefined) {
-                    arrayValidator += `.min(${schema.minItems})`;
-                }
-                if (schema.maxItems !== undefined) {
-                    arrayValidator += `.max(${schema.maxItems})`;
-                }
-                statements.push(`export const ${responseName} = ${arrayValidator};`);
-                statements.push(`export type ${pascalCase(responseName)} = z.infer<typeof ${responseName}>;`);
-            } else {
-                const validator = this.schemaBuilder.buildSchema(content.schema, responseName, {
+            statements.push(
+                ...this.generateValueValidator(content.schema, responseName, {
                     required: true,
                     coerce: this.shouldCoerce("response"),
                     strict: this.isStrict("response"),
-                });
-                statements.push(`export const ${responseName} = ${validator};`);
-                statements.push(`export type ${pascalCase(responseName)} = z.infer<typeof ${responseName}>;`);
-            }
+                }),
+            );
         }
+        return statements;
+    }
+    /** The validator of a body or a response. An array gets one for its items as well. */
+    private generateValueValidator(
+        declared: SwaggerDefinition | { $ref: string },
+        name: string,
+        buildOptions: BuildOptions,
+    ): string[] {
+        const statements: string[] = [];
+        const schema = this.resolveSchema(declared);
+        let validator: string;
+        if (schema.type === "array" && schema.items) {
+            const item = this.schemaBuilder.buildSchema(schema.items as SwaggerDefinition, `${name}Item`, buildOptions);
+            statements.push(`export const ${name}Item = ${item};`);
+            validator = this.schemaBuilder.buildArrayOf(`${name}Item`, schema, buildOptions);
+        } else {
+            validator = this.schemaBuilder.buildSchema(declared, name, buildOptions);
+        }
+        statements.push(`export const ${name} = ${validator};`);
+        statements.push(`export type ${pascalCase(name)} = z.infer<typeof ${name}>;`);
         return statements;
     }
     private generateObjectValidator(name: string, properties: ReadonlyMap<string, string>): string {

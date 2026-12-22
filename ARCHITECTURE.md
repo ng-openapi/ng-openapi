@@ -267,6 +267,11 @@ objects are `z.strictObject(...)` and not `z.object(...).strict()`, which
 type-checks and then throws on import. The file is left out of the barrel, so
 its names are not public API.
 
+A cycle through `allOf`/`oneOf`/`anyOf` alone never moves on to another value,
+so its validator would recurse until the stack overflows. `closesComposition`
+finds such a cycle in the spec, and the reference becomes `z.any()` with a
+warning.
+
 ### Segregated config views
 
 `GeneratorConfig` is the user-facing shape; generators declare the slice they

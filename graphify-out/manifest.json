@@ -315,8 +315,8 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/utils/types.ts": {
-    "mtime": 1797953885.7763731,
-    "ast_hash": "b0ae75183caf988d6c6a23094a059f4f",
+    "mtime": 1797955888.4308338,
+    "ast_hash": "a8e73893079114178fd155eefb56a581",
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod-index.generator.ts": {
@@ -325,13 +325,13 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod-schema.builder.ts": {
-    "mtime": 1797954410.2427762,
-    "ast_hash": "7fd61fc1e8c52e73dfb63ded38a8e43b",
+    "mtime": 1797955888.4275472,
+    "ast_hash": "c28e05eceea14cedecf5f343bf8c757e",
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod-schema.generator.ts": {
-    "mtime": 1797953928.789043,
-    "ast_hash": "4962cad0c5f158a1d4f7b1aa03432cc0",
+    "mtime": 1797955888.426544,
+    "ast_hash": "b7b85a88bd50c8af2c0a919e28875d63",
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod.generator.ts": {
@@ -695,8 +695,8 @@
     "semantic_hash": ""
   },
   "docs/api/configuration/plugins/zod.md": {
-    "mtime": 1797954433.6082594,
-    "ast_hash": "ff687cb1a69d2d05d6ffac74a7e86028",
+    "mtime": 1797955888.435832,
+    "ast_hash": "40b81f48685af77fbb8d8db1ffaf6384",
     "semantic_hash": ""
   },
   "docs/api/configuration/validate-input.md": {
@@ -1255,8 +1255,8 @@
     "semantic_hash": ""
   },
   "ARCHITECTURE.md": {
-    "mtime": 1797954201.5029125,
-    "ast_hash": "dd744af9852a7be3a20d5dc31b47fb54",
+    "mtime": 1797955888.5159633,
+    "ast_hash": "72623ea13ad4f0e12e22aac2c7d20770",
     "semantic_hash": ""
   },
   "packages/ng-openapi/tests/perf-benchmark.test.ts": {
@@ -2325,13 +2325,18 @@
     "semantic_hash": ""
   },
   "packages/plugins/zod/src/lib/zod-component-schemas.ts": {
-    "mtime": 1797954008.9785433,
-    "ast_hash": "4c40550c96076a2e7cc5ff4bed1cd007",
+    "mtime": 1797955888.4328501,
+    "ast_hash": "437bce91e345842bf2719c237cf1114c",
     "semantic_hash": ""
   },
   "packages/plugins/zod/tests/component-schemas.test.ts": {
-    "mtime": 1797954008.982649,
-    "ast_hash": "00f6e99a6309b4bfcc2666894f23ae84",
+    "mtime": 1797955799.3629405,
+    "ast_hash": "c38eb98f19cf1ae1a4bef34d7f489159",
+    "semantic_hash": ""
+  },
+  "packages/plugins/zod/src/lib/utils/resolve-schema-type.ts": {
+    "mtime": 1797955888.4295418,
+    "ast_hash": "ca42bd3a8163631a2e009d5ddf04ad25",
     "semantic_hash": ""
   }
 }

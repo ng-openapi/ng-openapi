@@ -48,6 +48,10 @@ A schema that references itself, directly or through other schemas, is validated
 cycle, for example a map whose values are the map itself, or some cycles through nullable inline objects. Validation works
 the same there, but the inferred type is `any`.
 
+Schemas that are composed of each other are the exception: a base that lists its subtypes in `oneOf`, each of which
+extends the base with `allOf`. Following that cycle would never end, so a subtype's validator checks the subtype's own
+part and accepts any value in place of the base. Generation prints a warning that names the schemas.
+
 ## Notes
 
 - Zod v3 is not supported.

@@ -1,6 +1,7 @@
 import { camelCase, NormalizedSpec, SwaggerDefinition } from "@ng-openapi/shared";
 import { isReferenceObject } from "./utils/is-reference-object";
-import { BuildOptions, ComponentSchema } from "./utils/types";
+import { resolveSchemaType } from "./utils/resolve-schema-type";
+import { BuildOptions, ComponentSchema, Composition } from "./utils/types";
 
 /** A schema a `$ref` leads to, with the component name it was found under. */
 export interface ResolvedComponent {
@@ -18,7 +19,7 @@ export interface ResolvedComponent {
 export class ZodComponentSchemas {
     private readonly components = new Map<string, ComponentSchema>();
     private readonly identifiers = new Set<string>();
-    private readonly warnedRefs = new Set<string>();
+    private readonly warned = new Set<string>();
     private withReadOnly?: ReadonlySet<string>;
 
     /**
@@ -51,11 +52,64 @@ export class ZodComponentSchemas {
             current = schema.$ref;
         }
 
-        if (!this.warnedRefs.has(ref)) {
-            this.warnedRefs.add(ref);
-            this.onWarning?.(`Zod: "${ref}" does not resolve to a schema. Its validator accepts any value (z.any()).`);
-        }
+        this.warnOnce(`"${ref}" does not resolve to a schema. Its validator accepts any value (z.any()).`);
         return undefined;
+    }
+
+    /**
+     * Whether `owner`, composed of `target`, is through it composed of itself.
+     *
+     * Such a cycle never moves on to another value, so a validator that follows
+     * it does not terminate: a base that lists its subtypes in `oneOf`, each of
+     * which extends the base with `allOf`. The reference has to be left out.
+     *
+     * Read off the spec, not off what is being built: a schema on the cycle may
+     * already be complete, having been reached through a property before.
+     *
+     * An `allOf` reference is the one to leave out where a cycle has one. The
+     * subtype keeps its own properties and the base still tells its subtypes
+     * apart, whichever of them is built first. A reference in a union is left
+     * out only on a cycle made of nothing but unions.
+     */
+    closesComposition(owner: string, target: string, composition: "root" | Composition): boolean {
+        const unionsOnly = composition !== "allOf";
+        const seen = new Set<string>();
+        const pending = [target];
+        while (pending.length > 0) {
+            const name = pending.pop() as string;
+            if (name === owner) {
+                this.warnOnce(
+                    `"${owner}" is composed of "${target}", which is composed of "${owner}" again. ` +
+                        `The validator of "${owner}" accepts any value in place of "${target}" (z.any()).`,
+                );
+                return true;
+            }
+            if (!seen.has(name)) {
+                seen.add(name);
+                pending.push(...this.composedOf(this.spec.definitions[name], unionsOnly));
+            }
+        }
+        return false;
+    }
+
+    /** The components a schema refers to for the value it describes itself. Reads what `buildObjectSchema` does. */
+    private composedOf(schema: SwaggerDefinition, unionsOnly: boolean): string[] {
+        if (resolveSchemaType(schema) !== "object" || (schema.allOf && unionsOnly)) {
+            return [];
+        }
+        return (schema.allOf || schema.oneOf || schema.anyOf || []).flatMap((member) => {
+            if (isReferenceObject(member)) {
+                return this.resolve(member.$ref)?.name ?? [];
+            }
+            return this.composedOf(member, unionsOnly);
+        });
+    }
+
+    private warnOnce(message: string): void {
+        if (!this.warned.has(message)) {
+            this.warned.add(message);
+            this.onWarning?.(`Zod: ${message}`);
+        }
     }
 
     /**
@@ -78,13 +132,14 @@ export class ZodComponentSchemas {
         }
 
         const component: ComponentSchema = {
+            name,
             identifier: this.reserveIdentifier(`${camelCase(name)}${variant}Schema`),
             complete: false,
             untyped: false,
         };
         this.components.set(key, component);
 
-        const expression = build({ coerce, strict, removeReadOnly: writable, owner: component });
+        const expression = build({ coerce, strict, removeReadOnly: writable, owner: component, composition: "root" });
         const annotation = component.untyped ? ": z.ZodType<any>" : "";
         this.statements.push(`export const ${component.identifier}${annotation} = ${expression};`);
         component.complete = true;

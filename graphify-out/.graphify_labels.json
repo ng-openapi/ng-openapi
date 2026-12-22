@@ -201,9 +201,11 @@
   "199": "`validation`",
   "200": "`validateInput`",
   "201": "no-import-cycles.test.ts",
+  "202": "`useSingleRequestParameter`",
   "203": "HttpStreamGenerator",
+  "204": "`HttpResourcePlugin`",
+  "205": "namedInputs",
   "206": "`customizeMethodName`",
-  "208": "`responseTypeMapping`",
   "210": "funding",
   "211": "publishConfig",
   "212": "scripts"

@@ -177,6 +177,85 @@ export const part: IsAny<NonNullable<EchoPartBody["parts"]>[number]["size"]> = f
     });
 });
 
+describe("schemas composed of each other", () => {
+    const pet = (kind: string) => ({
+        type: "object",
+        allOf: [ref("Animal"), { type: "object", required: [kind], properties: { [kind]: { type: "string" } } }],
+    });
+    const PETS = { Animal: { type: "object", oneOf: [ref("Cat"), ref("Dog")] }, Cat: pet("meow"), Dog: pet("bark") };
+
+    it.each([[["Animal", "Cat", "Dog"]], [["Dog", "Cat", "Animal"]]])(
+        "validate a base and its subtypes, generated in the order %s",
+        async (order) => {
+            const { load, warnings } = await generate(PETS, echo(...order));
+
+            const { echoAnimalBody, echoCatBody } = await load();
+            expect(echoAnimalBody.safeParse({ meow: "x" }).success).toBe(true);
+            expect(echoAnimalBody.safeParse({ bark: "x" }).success).toBe(true);
+            expect(echoAnimalBody.safeParse({ meow: 1 }).success).toBe(false);
+            expect(echoCatBody.safeParse({ meow: "x" }).success).toBe(true);
+            expect(echoCatBody.safeParse({ bark: "x" }).success).toBe(false);
+            const zodWarnings = warnings.filter((warning) => warning.startsWith("Zod:"));
+            expect(zodWarnings).toHaveLength(2);
+            expect(zodWarnings.join()).toMatch(/"Animal"/);
+        },
+    );
+
+    it("does not overflow when the cycle is first entered through a property", async () => {
+        const schemas = {
+            // B is complete by the time the second member refers to it
+            A: { type: "object", allOf: [{ type: "object", properties: { b: ref("B") } }, ref("B")] },
+            B: { type: "object", allOf: [ref("A"), { type: "object", properties: { n: { type: "number" } } }] },
+        };
+        const { load } = await generate(schemas, echo("A", "B"));
+
+        const { echoABody, echoBBody } = await load();
+        for (const validator of [echoABody, echoBBody]) {
+            expect(validator.safeParse({ n: 1, b: { n: 2 } }).success).toBe(true);
+        }
+        expect(echoBBody.safeParse({ n: "x" }).success).toBe(false);
+    });
+
+    it("does not overflow on unions of each other", async () => {
+        const schemas = {
+            Left: { type: "object", oneOf: [ref("Right"), { type: "string" }] },
+            Right: { type: "object", anyOf: [{ type: "object", oneOf: [ref("Left")] }, { type: "number" }] },
+        };
+        const { load, warnings } = await generate(schemas, echo("Left", "Right"));
+
+        const { echoLeftBody, echoRightBody } = await load();
+        expect(echoLeftBody.safeParse(true).success).toBe(true);
+        expect(echoRightBody.safeParse(true).success).toBe(true);
+        expect(warnings.filter((warning) => warning.startsWith("Zod:"))).toHaveLength(2);
+    });
+});
+
+describe("array components", () => {
+    it.each(["List", "Alias"])("keep nullable, description and read-only stripping: %s", async (name) => {
+        const schemas = {
+            Item: {
+                type: "object",
+                required: ["id"],
+                properties: { id: { type: "string", readOnly: true }, n: { type: "string" } },
+            },
+            List: { type: "array", nullable: true, description: "Items", minItems: 1, items: ref("Item") },
+            Alias: ref("List"),
+        };
+        const { load } = await generate(schemas, echo(name));
+
+        const validators = await load();
+        const body = validators[`echo${name}Body`];
+        const response = validators[`echo${name}200Response`];
+        expect(body.safeParse([{ n: "x" }]).success).toBe(true);
+        expect(response.safeParse([{ n: "x" }]).success).toBe(false);
+        for (const validator of [body, response]) {
+            expect(validator.safeParse(null).success).toBe(true);
+            expect(validator.safeParse([]).success).toBe(false);
+            expect(validator.description).toBe("Items");
+        }
+    });
+});
+
 describe("shared schemas", () => {
     it("emits a schema once however often it is referenced", async () => {
         // Inlined, each level doubles the output: 40 of them never finished.
